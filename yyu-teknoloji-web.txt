@@ -1,0 +1,74 @@
+PROJE ADI: Van YYÜ Teknoloji Topluluğu Kurumsal Web Sitesi
+REPOSITORY: github.com/yyu-teknoloji-toplulugu/yyu-teknoloji-web
+ORGANIZASYON: Van Yüzüncü Yıl Üniversitesi (YYÜ) Teknoloji Topluluğu
+
+====================================================================
+1. PROJE TANIMI VE AMACI
+====================================================================
+Bu proje, Van Yüzüncü Yıl Üniversitesi Teknoloji Topluluğu'nun dijital vitrini, kurumsal iletişim merkezi ve etkinlik/üye yönetim platformu olarak geliştirilecek resmi web sitesidir.
+
+Hedef Kitle:
+- Van YYÜ öğrencileri ve akademisyenleri
+- Teknoloji ekosistemindeki sponsorlar, konuşmacılar ve iş birliği paydaşları
+- Topluluk yönetim kurulu ve komite üyeleri
+
+Temel Modüller ve Beklenen Özellikler:
+- Ana Sayfa: Topluluk vizyonu, öne çıkan duyurular, yaklaşan etkinlik sayacı ve ekosistem paydaşları.
+- Hakkımızda ve Yönetim Yapısı: Topluluk misyonu, yönetim kurulu ve aktif komitelerin (Yazılım Geliştirme, Organizasyon, Sponsorluk, Sosyal Medya, Eğitim vb.) tanıtımı.
+- Etkinlikler ve Duyurular: Geçmiş ve gelecek hackathon, ideathon, teknik eğitim ve zirvelerin listelenmesi, detay sayfaları ve etkinlik kayıt yönlendirmeleri.
+- Üyelik ve Komite Başvuru Alanı: Öğrencilerin topluluğa ve komitelere başvuru yapabileceği dinamik form yapısı.
+- Yönetim Paneli (Admin): Yetkili yönetim kurulu üyelerinin yeni etkinlik, duyuru ve içerik ekleyip güncelleyebileceği korumalı panel.
+- Mobil Uygulama ile Ortak Altyapı: Bu web sitesinin Backend API ve Veritabanı katmanı, topluluğun mobil uygulamasıyla ortak çalışacak şekilde tasarlanacaktır.
+
+====================================================================
+2. TEKNOLOJİ YIĞINI KARAR SÜRECİ
+====================================================================
+Bu projede kullanılacak kesin teknoloji yığını (Frontend framework, Backend dili/framework'ü, veritabanı ve stil kütüphanesi) henüz sabitlenmemiştir. Teknoloji seçimlerine proje lideri ve geliştirme ekibi olarak seninle (Google Antigravity IDE) birlikte karar vereceğiz.
+
+Antigravity'den Beklenen Yaklaşım:
+- Teknoloji seçimi aşamasında ekip üyelerinin öğrenme eğrisini, üniversite topluluğu ölçeğinde ücretsiz/düşük maliyetli deployment imkanlarını ve mobil uygulamayla ortak API kullanımını gözeterek en mantıklı seçenekleri gerekçeleriyle sun.
+- Teknoloji yığını netleşene kadar varsayımsal kod üretmek yerine mimari planlama, klasör yapısı ve API sözleşmesi tasarımına odaklan.
+
+====================================================================
+3. PROJE EKİBİ VE GÖREV DAĞILIMI
+====================================================================
+Bu projede yer alan ekip üyeleri ve kesin görev sınırları aşağıdaki gibidir:
+
+- Barış Someroğlu (Proje Lideri & Siber Güvenlik / QA Tek Yetkilisi):
+  Topluluk Başkanı ve Yazılım Geliştirme Komitesi Lideridir. Projenin genel koordinasyonundan, mimari kararlardan, GitHub görev (Issue) yönetiminden ve tüm Pull Request (PR) onaylarından sorumludur. Siber Güvenlik ve Yazılım Testi (QA) alanındaki tek yetkilidir; tüm kodları güvenlik açıklarına, yetkilendirme hatalarına ve veri sızıntılarına karşı denetler.
+
+- Zeynep Gülsoy (UI / UX Tasarımcısı):
+  Web sitesinin kullanıcı deneyimi akışlarını, sayfa yerleşimlerini (wireframe), masaüstü ve mobil uyumlu (responsive) arayüz tasarımlarını ve ortak tasarım sistemini (renk paleti, tipografi, bileşen standartları) Figma üzerinde hazırlar.
+
+- Baran Öztunç (Frontend Geliştiricisi - Web):
+  Zeynep Gülsoy tarafından hazırlanan onaylı tasarımları koda döker. Modern, hızlı, SEO dostu ve tüm cihazlarla uyumlu (responsive) web arayüzlerini geliştirir ve Backend API entegrasyonlarını yapar.
+
+- Medine Akıncı (Backend & API Geliştiricisi):
+  Hem Web Sitesi hem de Mobil Uygulama tarafından ortak kullanılacak REST API uç noktalarını, kimlik doğrulama ve yetkilendirme sistemini, yönetim paneli servislerini ve iş mantığını geliştirir.
+
+- Pulat Alemdar (Veritabanı Mimarı):
+  Web ve Mobil platformların ortak kullanacağı ilişkisel veritabanı şemasını (kullanıcılar, etkinlikler, duyurular, komiteler, başvurular), ER diyagramını ve sorgu performans optimizasyonlarını tasarlar.
+
+- Bulut Sarıtaş (DevOps, Sunucu & Deployment Sorumlusu):
+  Repository ortam yapılandırmalarını (.env.example, Docker vb.), GitHub Actions üzerinde otomatik test/derleme (CI/CD) süreçlerini ve projenin canlı sunucuya/cloud ortamına dağıtımını (deployment) yönetir.
+
+====================================================================
+4. ÇALIŞMA STİLİ VE OPERASYONEL SÜREÇLER
+====================================================================
+- Geliştirme Ortamı: Tüm ekip geliştirme süreçlerini Google Antigravity IDE üzerinden yürütür.
+- Merkezi Yönetim: Tüm görevler GitHub Organization (yyu-teknoloji-toplulugu) altındaki tek bir merkezi GitHub Projects Kanban panosundan takip edilir.
+- Pano Akışı: Backlog -> Todo -> In Progress -> In Review (PR) -> Done.
+- Sözleşme Öncelikli Geliştirme (Contract-First): Backend ve Veritabanı ekibi ilk aşamada veritabanı şemasını ve API endpoint sözleşmelerini (örnek JSON yanıtlarıyla) yayınlar. Frontend ekibi backend bitmeden bu sahte (mock) verilerle arayüzleri paralel olarak geliştirir.
+- Git ve Branch Kuralları:
+  1. Ana dal olan 'main' branch'ine doğrudan kod gönderilmesi (direct push) kesinlikle yasaktır.
+  2. Her üye kendi görevi için 'feat/ozellik-adi' veya 'fix/hata-adi' formatında yeni bir branch açar.
+  3. Görev tamamlandığında Pull Request (PR) açılır ve açıklama kısmına mutlaka ilgili görev numarası ('Closes #<issue_no>') yazılır.
+  4. Açılan her PR otomatik olarak Barış Someroğlu'na (CODEOWNER) inceleme için düşer; güvenlik ve kod kalitesi onayı alınmadan 'main' branch'ine birleştirme (merge) yapılmaz.
+
+====================================================================
+5. ZORUNLU GÜVENLİK VE KOD KALİTESİ STANDARTLARI
+====================================================================
+- Hiçbir API anahtarı, veritabanı şifresi, token veya gizli bilgi kod içerisine sabit (hardcoded) olarak yazılamaz; tüm hassas veriler .env dosyası üzerinden yönetilir.
+- Kullanıcıdan gelen tüm form verileri ve API parametreleri sunucu tarafında (backend) sıkı doğrulamadan (validation) geçirilmeden işlenemez.
+- Veritabanı işlemlerinde ham string birleştirme ile SQL sorgusu yazılamaz; SQL Injection koruması için parametreli sorgular veya güvenli ORM yapıları kullanılır.
+- Hata durumlarında sunucu iç yapısını veya veritabanı detaylarını ifşa eden hata mesajları (stack trace) dışarıya döndürülmez.
