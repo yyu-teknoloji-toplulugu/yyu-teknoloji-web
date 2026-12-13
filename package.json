@@ -1,0 +1,21 @@
+{
+  "name": "yyu-teknoloji-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Van YYU Teknoloji Toplulugu Kurumsal Web Sitesi ve Ortak API Monorepo",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@yyu/web",
+    "dev:api": "npm run dev --workspace=@yyu/api",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build --workspace=@yyu/web",
+    "build:api": "npm run build --workspace=@yyu/api",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
