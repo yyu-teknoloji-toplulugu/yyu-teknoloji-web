@@ -1,0 +1,222 @@
+====================================================================
+VAN YYÜ TEKNOLOJİ TOPLULUĞU — WEB EKİBİ BAŞLANGIÇ VE ÇALIŞMA REHBERİ
+====================================================================
+Hazırlayan: Yazılım Geliştirme Komitesi (Barış Someroğlu & Antigravity)
+Repo: https://github.com/yyu-teknoloji-toplulugu/yyu-teknoloji-web
+Master Board: https://github.com/orgs/yyu-teknoloji-toplulugu/projects/1
+
+Bu rehber; özellikle 1. sınıf arkadaşlarımızın ilk günden zorlanmadan
+bilgisayarını kurması, Google Antigravity'i doğru Google AI Pro hesabıyla
+bağlaması ve GitHub üzerindeki takım çalışmasına hatasız dahil olması
+için adım adım hazırlanmıştır.
+
+--------------------------------------------------------------------
+BÖLÜM 1: BU PROJEDE NELER KULLANIYORUZ? (KISA ÖZET)
+--------------------------------------------------------------------
+1. Git & GitHub: Kodlarımızı ortak sakladığımız, görevleri (Issue)
+   takip ettiğimiz ve kod incelemesi (Pull Request / PR) yaptığımız sistem.
+2. Google Antigravity: Kod yazarken, hata çözerken ve dosya düzenlerken
+   yanımızda çalışan yapay zeka destekli geliştirme ortamımız.
+3. Teknoloji Yığınımız:
+   - Frontend (Arayüz): Next.js + TypeScript + Tailwind CSS (apps/web)
+   - Backend (API): NestJS + TypeScript + Swagger (apps/api)
+   - Veritabanı: PostgreSQL + Prisma ORM
+
+--------------------------------------------------------------------
+BÖLÜM 2: ÖN HAZIRLIK — GEREKLİ PROGRAMLAR
+--------------------------------------------------------------------
+Bilgisayarında aşağıdakilerin kurulu olduğundan emin ol:
+1. Git:
+   - Windows: https://git-scm.com/download/win (Kurulumda "Next" diyerek
+     varsayılan ayarlarla kurabilirsin.)
+   - macOS: Terminal'e `git --version` yaz; kurulu değilse otomatik
+     kurulum penceresi açılır.
+   - Kurulumdan sonra Terminal / Git Bash'te adını ve mailini tanımla:
+     git config --global user.name "Adin Soyadin"
+     git config --global user.email "github_mail_adresin@gmail.com"
+2. Node.js (LTS sürümü - v20 veya v22):
+   - https://nodejs.org adresinden "LTS" sürümünü indirip kur.
+3. Docker Desktop (Backend, Veritabanı ve DevOps ekibi için şart;
+   Frontend ekibi için de önerilir):
+   - https://www.docker.com/products/docker-desktop/
+
+--------------------------------------------------------------------
+BÖLÜM 3: GOOGLE ANTIGRAVITY NASIL İNDİRİLİR VE KURULUR?
+--------------------------------------------------------------------
+Resmi indirme sayfası: https://antigravity.google/download
+
+1. İndirme:
+   - Windows kullanıyorsan: "Windows (x64)" `.exe` dosyasını indir ve
+     kurulum sihirbazıyla kur.
+   - macOS kullanıyorsan:
+     * M1/M2/M3/M4 işlemcili Mac -> "Apple Silicon" `.dmg` indir.
+     * Eski Intel Mac -> "Intel" `.dmg` indir.
+     İndirilen `.dmg` dosyasını aç ve Antigravity simgesini Applications
+     (Uygulamalar) klasörüne sürükle.
+   - Linux kullanıyorsan: `.tar.gz` paketini indirip aç ve `./Antigravity`
+     ile çalıştır.
+   - (Alternatif - Tarayıcı): Kurulum yapmadan buluttan denemek istersen
+     https://antigravity.google.com adresini de kullanabilirsin.
+
+2. VS Code Eklentisi (İsteğe Bağlı):
+   - Halihazırda VS Code kullanıyorsan Extensions bölümünden
+     "Google Antigravity" eklentisini de kurabilirsin; ama topluluk olarak
+     doğrudan Antigravity masaüstü uygulamasını (Antigravity App / IDE)
+     kullanmanı öneririz.
+
+--------------------------------------------------------------------
+BÖLÜM 4: GOOGLE AI PRO MAİL HESABINI ANTIGRAVITY'E BAĞLAMA
+--------------------------------------------------------------------
+Çok Önemli: Okul/kurumsal Workspace maili yerine, Google AI Pro aboneliği
+tanımlı olan KİŞİSEL Google (`@gmail.com`) hesabınla giriş yapmalısın!
+
+Adımlar:
+1. Antigravity uygulamasını aç.
+2. Ekranda "Sign in" butonuna tıkla (DİKKAT: "Use Business Account"
+   seçeneğini SEÇME; kişisel Gmail hesabımızla devam edeceğiz).
+3. Tarayıcı açılacak. Burada Google AI Pro tanımlı `@gmail.com` hesabını
+   seç ve izinleri onayla.
+4. Giriş tamamlanınca tarayıcı seni otomatik olarak Antigravity'e geri
+   yönlendirecek.
+5. İlk açılışta çalışma alanı (layout) sorulursa:
+   - **"Software Engineering"** seçeneğini seç (kod geliştirme düzeni).
+   - "Terms & Data Use" bildirimini onayla.
+6. Model kontrolü:
+   - Sağ/alt sohbet kutusundan veya Settings > Models kısmından Google AI
+     Pro ile gelen Gemini Pro / Flash modellerinin aktif olduğunu gör.
+
+--------------------------------------------------------------------
+BÖLÜM 5: PROJEYİ BİLGİSAYARINA İNDİRME (CLONE) VE AÇMA
+--------------------------------------------------------------------
+1. Masaüstünde veya Belgeler klasöründe projeler için bir klasör aç.
+2. Terminal (Windows'ta PowerShell veya Git Bash, Mac'te Terminal) aç ve
+   şu komutları sırayla çalıştır:
+
+   git clone https://github.com/yyu-teknoloji-toplulugu/yyu-teknoloji-web.git
+   cd yyu-teknoloji-web
+
+   (İlk `git clone` veya `git push` sırasında GitHub giriş penceresi
+   açılırsa kendi GitHub hesabınla giriş yap.)
+
+3. Şimdi Google Antigravity içinde "Open Project / Folder" diyerek bu
+   `yyu-teknoloji-web` klasörünü aç.
+4. Antigravity "Workspace Trust" (Bu klasöre güveniyor musun?) diye
+   sorarsa "Yes / Trust" seç.
+
+--------------------------------------------------------------------
+BÖLÜM 6: TAKIM ÇALIŞMASINA DAHİL OLMA (GÖREV -> BRANCH -> PR AKIŞI)
+--------------------------------------------------------------------
+Bu kural HERKES için zorunludur. Kod yazarken şu 6 adımı takip et:
+
+ADIM 1 — GÖREVİNİ GÖR (MASTER BOARD):
+- https://github.com/orgs/yyu-teknoloji-toplulugu/projects/1 adresine git.
+- Kendi adına atanmış "Todo" görevlerini incele.
+- Görevine başlamadan önce kartın durumunu "Üzerinde çalışılanlar" yap.
+- Görev açıklamasındaki "Beklediği Görevler (Bağımlılıklar)" kısmını oku;
+  örneğin Frontend yapacaksan önce Figma tasarımına (#1, #6) ve Backend
+  Swagger sözleşmesine (#9) bak.
+
+ADIM 2 — MAIN BRANCH'İNİ GÜNCELLE:
+Her yeni görev öncesi mutlaka son kodu çek:
+   git checkout main
+   git pull origin main
+
+ADIM 3 — KENDİ BRANCH'İNİ AÇ (ASLA MAIN'E YAZMA!):
+`main` branch'i kilitlidir, oraya doğrudan kod gönderemezsin!
+Her görev için kendi branch'ini aç (görev açıklamasında önerilen isimle):
+   git checkout -b feat/gorev-adi
+(Örnek: `git checkout -b feat/web-blog-pages` veya `feat/db-prisma-schema`)
+Hata düzeltiyorsan: `fix/hata-adi`
+
+ADIM 4 — ANTIGRAVITY İLE KODLAMA YAP:
+- Antigravity sağ panelindeki sohbet alanından yardım alabilirsin.
+- Önemli İpucu: Antigravity'e prompt yazarken görev numaranı ve proje
+  dosyalarını `@` ile etiketle. Örnek prompt:
+  "Merhaba, @.antigravityrules ve @docs/architecture.md kurallarına
+   uygun olarak #11 numaralı görev için /blog sayfasını geliştireceğiz.
+   Önce adım adım planı çıkar, sonra kodlayalım."
+- `.antigravityrules` dosyamızı Antigravity otomatik okur; sen de kurallara
+  (hardcoded şifre yok, `snake_case`/`camelCase`, validation) dikkat et.
+
+ADIM 5 — DEĞİŞİKLİKLERİ KAYDET VE GITHUB'A GÖNDER (COMMIT & PUSH):
+Önce neleri değiştirdiğini kontrol et (kesinlikle `.env` dosyası olmamalı!):
+   git status
+
+Ardından değişiklikleri ekle, açıklayıcı mesajla commit at ve push'la:
+   git add .
+   git commit -m "feat: blog liste ve detay sayfalari olusturuldu"
+   git push -u origin feat/gorev-adi
+
+ADIM 6 — PULL REQUEST (PR) AÇ VE İNCELEMEYE GÖNDER:
+1. GitHub'da repo sayfasına girdiğinde üstte sarı bir kutuda
+   "Compare & pull request" butonu çıkacak, ona tıkla.
+2. Hedef branch `main`, kaynak branch senin `feat/...` branch'in olmalı.
+3. PR açıklamasına MUTLAKA kapattığın görev numarasını yaz:
+   Closes #11
+4. "Create pull request" butonuna bas.
+5. PR otomatik olarak Barış Someroğlu'na (`@barissomeroglu10`) inceleme
+   için düşer. Master Board'daki kartını "In Review (PR)" sütununa al.
+6. Barış inceleyip onayladıktan (veya istediği düzeltmeleri aynı branch'e
+   pushladıktan) sonra PR `main`'e birleştirilir ve görevin "Done" olur!
+
+--------------------------------------------------------------------
+BÖLÜM 7: ROLLERE GÖRE SPRINT 1 BAŞLANGIÇ NOTLARI
+--------------------------------------------------------------------
+- Zeynep Gülsoy (@gulsoyzeynep13-wq - UI/UX):
+  Görevlerin: #1 (Kurumsal Sayfalar & Tasarım Sistemi) ve #6 (Blog & Admin
+  Paneli Wireframe). Figma linkini ilgili issue altına yorum olarak bırak.
+
+- Serhat Pulat (@srhatplt0 - Veritabanı):
+  Görevlerin: #3, #8 (PostgreSQL + Prisma ER Şeması: Kullanıcı, Etkinlik,
+  Duyuru, Blog, RBAC) ve #13 (KVKK, Audit Log, Index Optimizasyonu).
+
+- Medine Akıncı (@medineakinci1212-tech - Backend):
+  Görevlerin: #3, #9 (NestJS İskeleti + Swagger `/api/docs` + Temel API)
+  ve #10 (JWT Auth, RBAC Guard + Blog/Admin CMS API). Swagger ve örnek
+  JSON çıktılarını erken yayınlaman Frontend ve Mobil ekibini hızlandırır!
+
+- Baran Öztunç (@baran-oztunc - Frontend):
+  Görevlerin: #2 (Next.js İskelet + Ana Sayfa/Etkinlik), #11 (Blog &
+  Makale Sayfaları), #12 (Admin Paneli CMS). Backend bitmeden mock JSON ile
+  paralel geliştirme yapabilirsin.
+
+- Bulut Sarıtaş (@bulutsrttt - DevOps):
+  Görevlerin: #4 (Monorepo `apps/web` + `apps/api`, `docker-compose.yml`
+  PostgreSQL, `.env.example`) ve #7 (GitHub Actions CI: lint/typecheck/build).
+
+- Barış Someroğlu (@barissomeroglu10 - Lider & Güvenlik/QA):
+  Görevlerin: #5 ve #14. Tüm PR'ların güvenlik ve kod kalitesi onaycısı.
+
+--------------------------------------------------------------------
+BÖLÜM 8: KIRMIZI ÇİZGİLER (BUNLARI ASLA YAPMA!)
+--------------------------------------------------------------------
+1. `.env` dosyasını, veritabanı şifresini, API anahtarını veya token'ı
+   ASLA koda yazma ve GitHub'a pushlama! (.env.example şablonu kullanılır.)
+2. Doğrudan `main` branch'ine push yapmaya çalışma; her iş kendi
+   `feat/...` veya `fix/...` branch'inde yapılır.
+3. Başkasının çalıştığı dosyalarda habersiz büyük değişiklik yapma;
+   bir bağımlılık varsa ilgili arkadaşa ve issue yorumuna yaz.
+4. Antigravity'nin yazdığı kodu hiç okumadan PR açma:
+   - Sayfa açılıyor mu?
+   - Terminalde `npm run build` veya `lint` hata veriyor mu?
+   - Kendi yazdığın/ürettiğin kodu başkasına anlatabilecek kadar anladın mı?
+
+--------------------------------------------------------------------
+BÖLÜM 9: SIK KARŞILAŞILAN HATALAR VE ÇÖZÜMLERİ
+--------------------------------------------------------------------
+- "Permission denied / 403" (git push yaparken):
+  GitHub hesabın organizasyonda olduğundan ve `main`'e değil kendi
+  `feat/...` branch'ine push attığından emin ol.
+- "Your local changes would be overwritten by merge":
+  `git pull` öncesi yaptığın değişikliği `git stash` ile kenara al veya
+  commit'le, sonra `git pull` yap.
+- "Antigravity model kotası / oturum hatası":
+  Ayarlardan doğru Google AI Pro `@gmail.com` hesabıyla giriş yaptığını
+  kontrol et; gerekirse çıkış yapıp tekrar "Sign in" ile bağlan.
+- Takıldığın herhangi bir yerde:
+  1) Önce Antigravity'e hatayı kopyala ve "Bu hatayı neden alıyorum,
+     adım adım açıkla" diye sor.
+  2) Çözülmezse ilgili issue altına yorum yaz veya komite grubundan sor.
+
+Hep birlikte çok güzel bir dönem ve ürün çıkaracağız. Başarılar!
+====================================================================
