@@ -15,10 +15,11 @@ Hedef Kitle:
 Temel Modüller ve Beklenen Özellikler:
 - Ana Sayfa: Topluluk vizyonu, öne çıkan duyurular, yaklaşan etkinlik sayacı, son blog yazıları ve ekosistem paydaşları.
 - Hakkımızda ve Yönetim Yapısı: Topluluk misyonu, yönetim kurulu ve aktif komitelerin (Yazılım Geliştirme, Organizasyon, Sponsorluk, Sosyal Medya, Eğitim vb.) tanıtımı.
-- Etkinlikler ve Duyurular: Geçmiş ve gelecek hackathon, ideathon, teknik eğitim ve zirvelerin listelenmesi, detay sayfaları ve etkinlik kayıt yönlendirmeleri.
+- Etkinlikler, Kayıt ve QR Yoklama: Geçmiş ve gelecek hackathon, ideathon, teknik eğitim ve zirvelerin listelenmesi; web üzerinden etkinlik kaydı, mobil uygulamadan QR bilet açma ve admin paneli üzerinden kamera ile QR doğrulama (check-in) akışı.
+- Duyurular: Topluluk içi resmi duyurular.
 - Blog & Teknik Makaleler: Topluluk üyelerinin ve editörlerin teknik yazılar, rehberler ve etkinlik özetleri paylaşabileceği; kategori, etiket, yazar profili, okuma süresi ve SEO destekli yayın modülü.
 - Üyelik ve Komite Başvuru Alanı: Öğrencilerin topluluğa ve komitelere başvuru yapabileceği dinamik form yapısı.
-- Yönetim Paneli (Admin CMS): Yetkili yönetim kurulu üyeleri ve editörlerin (RBAC: SUPER_ADMIN, BOARD_MEMBER, EDITOR, COMMITTEE_LEAD) yeni etkinlik, duyuru, blog/makale (Taslak -> İnceleme -> Yayın) ve başvuruları yönetebileceği korumalı panel.
+- Yönetim Paneli (Admin CMS): Yetkili yönetim kurulu üyeleri ve editörlerin (RBAC: SUPER_ADMIN, BOARD_MEMBER, EDITOR, COMMITTEE_LEAD) yeni etkinlik, duyuru, blog/makale (Taslak -> İnceleme -> Yayın), başvurular ve etkinlik QR yoklama doğrulamasını yönetebileceği korumalı panel.
 - Mobil Uygulama ile Ortak Altyapı: Bu web sitesinin Backend API ve Veritabanı katmanı, topluluğun mobil uygulamasıyla ortak çalışacak şekilde tasarlanacaktır.
 
 ====================================================================

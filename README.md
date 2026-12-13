@@ -13,10 +13,11 @@ Van Yüzüncü Yıl Üniversitesi (YYÜ) Teknoloji Topluluğu'nun dijital vitrin
 
 - **Ana Sayfa:** Topluluk vizyonu, öne çıkan duyurular, yaklaşan etkinlik sayacı, son blog yazıları ve ekosistem paydaşları.
 - **Hakkımızda & Yönetim Yapısı:** Topluluk misyonu, yönetim kurulu ve aktif komitelerin tanıtımı.
-- **Etkinlikler & Duyurular:** Hackathon, ideathon, teknik eğitim ve zirvelerin listelenmesi, detay sayfaları ve başvuru/kayıt akışları.
+- **Etkinlikler, Kayıt & QR Bilet:** Hackathon, ideathon, teknik eğitim ve zirvelerin listelenmesi; web üzerinden etkinlik kaydı, **mobil uygulamadan QR bilet görüntüleme** ve etkinlik kapısında **Admin Paneli üzerinden kamera/kod ile QR doğrulama (check-in)**.
+- **Duyurular:** Topluluk duyurularının yayınlanması ve arşivlenmesi.
 - **Blog & Teknik Makaleler (`/blog`):** Üyelerin teknik rehberler ve topluluk yazıları paylaşabileceği; kategori, etiket, yazar kartı, okuma süresi ve SEO destekli yayın modülü.
 - **Üyelik & Komite Başvuru Alanı:** Öğrencilerin topluluğa ve komitelere başvuru yapabileceği dinamik form yapısı.
-- **Yönetim Paneli (`/admin`):** Rol bazlı yetkilendirme (`SUPER_ADMIN`, `BOARD_MEMBER`, `EDITOR`, `COMMITTEE_LEAD`) ile blog yazıları (`Taslak -> İnceleme -> Yayında`), etkinlikler, duyurular ve başvuruların yönetildiği korumalı CMS paneli.
+- **Yönetim Paneli (`/admin`):** Rol bazlı yetkilendirme (`SUPER_ADMIN`, `BOARD_MEMBER`, `EDITOR`, `COMMITTEE_LEAD`) ile blog yazıları (`Taslak -> İnceleme -> Yayında`), etkinlikler, **QR check-in yoklama ekranı**, duyurular ve başvuruların yönetildiği korumalı CMS paneli.
 - **Mobil Uygulama ile Ortak Altyapı:** NestJS API ve PostgreSQL katmanı, `yyu-teknoloji-mobil` ile ortak çalışacak şekilde sözleşme öncelikli (Contract-First) tasarlanır.
 
 Detaylı sistem mimarisi ve veri modeli özeti için [`docs/architecture.md`](docs/architecture.md), ilk kez başlayacak ekip üyeleri için [`EKIP_BASLANGIC_REHBERI.txt`](EKIP_BASLANGIC_REHBERI.txt) dosyasına bakın.
