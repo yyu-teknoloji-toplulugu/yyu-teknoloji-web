@@ -171,14 +171,16 @@ BÖLÜM 7: ROLLERE GÖRE SPRINT 1 BAŞLANGIÇ NOTLARI
   Duyuru, Blog, RBAC) ve #13 (KVKK, Audit Log, Index Optimizasyonu).
 
 - Medine Akıncı (@medineakinci1212-tech - Backend):
-  Görevlerin: #3, #9 (NestJS İskeleti + Swagger `/api/docs` + Temel API)
-  ve #10 (JWT Auth, RBAC Guard + Blog/Admin CMS API). Swagger ve örnek
-  JSON çıktılarını erken yayınlaman Frontend ve Mobil ekibini hızlandırır!
+  Görevlerin: #3, #9 (NestJS İskeleti + Swagger `/api/docs` + Temel API),
+  #10 (JWT Auth, RBAC Guard + Blog/Admin CMS API) ve #15 (Etkinlik Kayıt,
+  Mobil Ortak QR Bilet & Admin Check-in API). Swagger ve örnek JSON
+  çıktılarını erken yayınlaman Frontend ve Mobil ekibini hızlandırır!
 
 - Baran Öztunç (@baran-oztunc - Frontend):
   Görevlerin: #2 (Next.js İskelet + Ana Sayfa/Etkinlik), #11 (Blog &
-  Makale Sayfaları), #12 (Admin Paneli CMS). Backend bitmeden mock JSON ile
-  paralel geliştirme yapabilirsin.
+  Makale Sayfaları), #12 (Admin Paneli CMS) ve #16 (Etkinlik Kayıt,
+  Üye QR Bileti & Admin Kamera QR Check-in Ekranı). Backend bitmeden
+  mock JSON ile paralel geliştirme yapabilirsin.
 
 - Bulut Sarıtaş (@bulutsrttt - DevOps):
   Görevlerin: #4 (Monorepo `apps/web` + `apps/api`, `docker-compose.yml`
