@@ -1,0 +1,11 @@
+// Veritabanı modelleri #8 numaralı görev kapsamında genişletilecektir.
+// Tüm tablo ve sütun adlarında snake_case (@map / @@map) standardı kullanılmalıdır.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
