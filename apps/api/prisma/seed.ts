@@ -80,6 +80,8 @@ async function main(): Promise<void> {
   try {
     const passwordHash = await bcrypt.hash(seedPassword, 10);
 
+    const now = new Date();
+
     // 1. Kullanıcılar (5 RBAC rolü)
     const superAdmin = await prisma.user.upsert({
       where: { email: "admin@yyuteknoloji.org" },
@@ -95,6 +97,7 @@ async function main(): Promise<void> {
         fullName: "Barış Someroğlu",
         department: "Bilgisayar Mühendisliği",
         role: Role.SUPER_ADMIN,
+        kvkkConsentAt: now,
       },
     });
 
@@ -315,7 +318,6 @@ async function main(): Promise<void> {
     }
 
     // 5. Etkinlikler
-    const now = new Date();
     const upcomingStart = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
     const upcomingEnd = new Date(upcomingStart.getTime() + 8 * 60 * 60 * 1000);
     const pastStart = new Date(now.getTime() - 21 * 24 * 60 * 60 * 1000);
@@ -525,11 +527,35 @@ async function main(): Promise<void> {
             "Açık kaynak projelerde veritabanı ve backend geliştirmeyi öğrenmek istiyorum.",
           committeeId: softwareCommittee.id,
           status: ApplicationStatus.PENDING,
+          kvkkConsentAt: now,
         },
       });
     }
 
-    // 11. Denetim Kaydı (AuditLog)
+    // 11. Örnek Medya Metadata Kayıtları (media_assets)
+    const existingMedia = await prisma.mediaAsset.count();
+    if (existingMedia === 0) {
+      await prisma.mediaAsset.createMany({
+        data: [
+          {
+            url: "/images/events/van-yyu-hackathon-2026-cover.webp",
+            mimeType: "image/webp",
+            sizeBytes: 184320,
+            uploadedById: boardUser.id,
+            altText: "Van YYÜ Teknoloji Hackathon 2026 kapak görseli",
+          },
+          {
+            url: "/images/blog/postgresql-prisma-schema-cover.webp",
+            mimeType: "image/webp",
+            sizeBytes: 142500,
+            uploadedById: committeeLead.id,
+            altText: "PostgreSQL ve Prisma veritabanı mimarisi diyagram kapağı",
+          },
+        ],
+      });
+    }
+
+    // 12. Denetim Kaydı (AuditLog)
     const existingSeedAudit = await prisma.auditLog.count({
       where: { action: "DATABASE_SEED_INITIALIZED" },
     });

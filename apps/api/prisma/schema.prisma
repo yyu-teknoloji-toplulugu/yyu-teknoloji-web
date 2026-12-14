@@ -58,22 +58,26 @@ model User {
   department       String?
   avatarUrl        String?  @map("avatar_url")
   role             Role     @default(MEMBER)
-  isActive         Boolean  @default(true) @map("is_active")
-  refreshTokenHash String?  @map("refresh_token_hash")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  isActive         Boolean   @default(true) @map("is_active")
+  refreshTokenHash String?   @map("refresh_token_hash")
+  kvkkConsentAt    DateTime? @map("kvkk_consent_at")
+  anonymizedAt     DateTime? @map("anonymized_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  ledCommittees         Committee[]         @relation("CommitteeLead")
-  committeeMemberships  CommitteeMember[]   @relation("CommitteeMemberships")
-  boardMemberships      BoardMember[]       @relation("BoardMemberships")
-  createdEvents         Event[]             @relation("EventCreator")
-  eventRegistrations    EventRegistration[] @relation("UserRegistrations")
-  checkedInTickets      EventRegistration[] @relation("CheckedInBy")
-  announcements         Announcement[]      @relation("AnnouncementAuthor")
-  reviewedApplications  Application[]       @relation("ApplicationReviewer")
-  blogPosts             BlogPost[]          @relation("BlogAuthor")
-  auditLogs             AuditLog[]          @relation("AuditActor")
+  ledCommittees        Committee[]         @relation("CommitteeLead")
+  committeeMemberships CommitteeMember[]   @relation("CommitteeMemberships")
+  boardMemberships     BoardMember[]       @relation("BoardMemberships")
+  createdEvents        Event[]             @relation("EventCreator")
+  eventRegistrations   EventRegistration[] @relation("UserRegistrations")
+  checkedInTickets     EventRegistration[] @relation("CheckedInBy")
+  announcements        Announcement[]      @relation("AnnouncementAuthor")
+  reviewedApplications Application[]       @relation("ApplicationReviewer")
+  blogPosts            BlogPost[]          @relation("BlogAuthor")
+  uploadedMedia        MediaAsset[]        @relation("MediaUploader")
+  auditLogs            AuditLog[]          @relation("AuditActor")
 
+  @@index([role, isActive])
   @@map("users")
 }
 
@@ -158,6 +162,8 @@ model Event {
   registrations EventRegistration[]
 
   @@index([status, startsAt])
+  @@index([startsAt, status])
+  @@index([committeeId, status])
   @@map("events")
 }
 
@@ -178,6 +184,7 @@ model EventRegistration {
 
   @@unique([eventId, userId])
   @@index([eventId, status])
+  @@index([userId, status])
   @@map("event_registrations")
 }
 
@@ -213,6 +220,7 @@ model Application {
   reviewNote    String?           @map("review_note")
   reviewedById  String?           @map("reviewed_by_id")
   reviewedAt    DateTime?         @map("reviewed_at")
+  kvkkConsentAt DateTime?         @map("kvkk_consent_at")
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
 
@@ -220,6 +228,8 @@ model Application {
   reviewedBy User?      @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+  @@index([committeeId, status])
+  @@index([email])
   @@map("applications")
 }
 
@@ -234,6 +244,7 @@ model Sponsor {
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
+  @@index([isActive, sortOrder])
   @@map("sponsors")
 }
 
@@ -278,6 +289,8 @@ model BlogPost {
   tags     BlogPostTag[]
 
   @@index([status, publishedAt])
+  @@index([authorId, status])
+  @@index([categoryId, status, publishedAt])
   @@map("blog_posts")
 }
 
@@ -290,6 +303,23 @@ model BlogPostTag {
 
   @@id([postId, tagId])
   @@map("blog_post_tags")
+}
+
+model MediaAsset {
+  id           String   @id @default(uuid())
+  url          String
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  uploadedById String?  @map("uploaded_by")
+  altText      String?  @map("alt_text")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  uploadedBy User? @relation("MediaUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([uploadedById, createdAt])
+  @@index([mimeType, createdAt])
+  @@map("media_assets")
 }
 
 model AuditLog {
@@ -305,6 +335,8 @@ model AuditLog {
   actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
 }
