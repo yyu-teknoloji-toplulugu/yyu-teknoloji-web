@@ -1,40 +1,90 @@
-const plannedModules = [
-  { name: "Etkinlikler & QR Bilet", route: "/etkinlikler" },
-  { name: "Teknik Blog", route: "/blog" },
-  { name: "Duyurular", route: "/duyurular" },
-  { name: "Hakkımızda & Komiteler", route: "/hakkimizda" },
-  { name: "Üyelik Başvurusu", route: "/basvuru" },
-  { name: "Yönetim Paneli", route: "/admin" },
-];
+import Link from "next/link";
+import { EventCountdown } from "@/components/events/event-countdown";
+import { EventGrid } from "@/components/events/event-grid";
+import { getAnnouncements, getSponsors } from "@/lib/api/community";
+import { getEvents, getNextUpcomingEvent } from "@/lib/api/events";
+import { formatEventDate } from "@/lib/utils/date";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [events, next, announcements, sponsors] = await Promise.all([
+    getEvents(),
+    getNextUpcomingEvent(),
+    getAnnouncements(),
+    getSponsors(),
+  ]);
+
+  const latestAnnouncement = announcements[0];
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center px-6 py-16">
-      <span className="mb-4 inline-flex w-fit items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
-        Monorepo Web İskeleti • Next.js App Router
-      </span>
-
-      <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
-        Van YYÜ Teknoloji Topluluğu
-      </h1>
-
-      <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-        Kurumsal web sitesi, etkinlik kayıt &amp; QR check-in altyapısı, teknik
-        blog ve yönetim paneli geliştirme ortamı hazır.
-      </p>
-
-      <section className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {plannedModules.map((moduleItem) => (
-          <div
-            key={moduleItem.route}
-            className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
-          >
-            <p className="font-medium text-slate-100">{moduleItem.name}</p>
-            <p className="mt-1 font-mono text-xs text-slate-400">
-              {moduleItem.route}
-            </p>
+    <main>
+      <section className="hero" id="topluluk">
+        <div>
+          <small>Van Yüzüncü Yıl Üniversitesi</small>
+          <h1>
+            Birlikte öğren.
+            <br />
+            <em>Birlikte üret.</em>
+          </h1>
+          <p>
+            Van YYÜ Teknoloji Topluluğu’nda atölyelere katıl, proje arkadaşlarını
+            bul ve fikirlerini kampüste hayata geçir.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Link className="action" href="/etkinlikler">
+              Etkinlikleri keşfet ↗
+            </Link>
+            <Link className="reset" href="/basvuru">
+              Topluluğa katıl →
+            </Link>
           </div>
-        ))}
+        </div>
+        {next && (
+          <Link className="feature" href={`/etkinlikler/${next.slug}`}>
+            <div className="orbit" aria-hidden="true" />
+            <small>Sıradaki etkinlik · Örnek</small>
+            <h2>{next.title}</h2>
+            <time dateTime={next.startsAt}>
+              {formatEventDate(next.startsAt)}
+            </time>
+            <EventCountdown start={next.startsAt} />
+          </Link>
+        )}
+      </section>
+      <section>
+        <div className="section-title">
+          <h2>Etkinlikler</h2>
+          <small>Örnek program</small>
+        </div>
+        <EventGrid items={events} />
+      </section>
+      <section className="updates" id="duyurular">
+        <div>
+          <h2>Duyurular</h2>
+          {latestAnnouncement ? (
+            <p>
+              <strong>{latestAnnouncement.title}</strong> —{" "}
+              <Link className="reset" href="/duyurular">
+                Tüm duyurular ↗
+              </Link>
+            </p>
+          ) : (
+            <p>Henüz yayımlanmış duyuru yok.</p>
+          )}
+        </div>
+        <div>
+          <h2>Teknik blog</h2>
+          <p>Yakında teknik yazılar ve rehberlerle yayında (#11).</p>
+        </div>
+        <div>
+          <h2>Paydaşlar</h2>
+          {sponsors.length > 0 ? (
+            <p>{sponsors.map((s) => `${s.name} (${s.tier})`).join(", ")}</p>
+          ) : (
+            <p>Henüz listelenen paydaş yok.</p>
+          )}
+        </div>
       </section>
     </main>
   );
