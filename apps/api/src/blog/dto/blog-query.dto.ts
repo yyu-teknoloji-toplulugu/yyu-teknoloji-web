@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsOptional, IsString, MaxLength } from "class-validator";
+import { ContentType } from "@prisma/client";
+import { IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
 import { PaginationQueryDto } from "../../common/dto/pagination-query.dto";
 
 export class BlogQueryDto extends PaginationQueryDto {
@@ -14,4 +15,9 @@ export class BlogQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(80)
   tag?: string;
+
+  @ApiPropertyOptional({ enum: ContentType, description: "İçerik türü (BLOG | TECHNICAL_ARTICLE | NEWS)" })
+  @IsOptional()
+  @IsEnum(ContentType)
+  contentType?: ContentType;
 }

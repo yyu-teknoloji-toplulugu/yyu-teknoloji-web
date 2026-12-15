@@ -13,6 +13,7 @@ export class BlogService {
       status: BlogPostStatus.PUBLISHED,
       ...(query.category ? { category: { slug: query.category } } : {}),
       ...(query.tag ? { tags: { some: { tag: { slug: query.tag } } } } : {}),
+      ...(query.contentType ? { contentType: query.contentType } : {}),
       ...(query.search
         ? {
             OR: [
@@ -35,6 +36,7 @@ export class BlogService {
           slug: true,
           excerpt: true,
           coverImageUrl: true,
+          contentType: true,
           readingTimeMinutes: true,
           publishedAt: true,
           author: {
@@ -77,6 +79,7 @@ export class BlogService {
         excerpt: true,
         contentMd: true,
         coverImageUrl: true,
+        contentType: true,
         status: true,
         readingTimeMinutes: true,
         publishedAt: true,

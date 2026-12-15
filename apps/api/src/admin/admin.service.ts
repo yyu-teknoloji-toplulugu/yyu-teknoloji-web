@@ -84,6 +84,7 @@ export class AdminService {
         excerpt: dto.excerpt.trim(),
         contentMd: dto.contentMd,
         coverImageUrl: dto.coverImageUrl,
+        contentType: dto.contentType,
         categoryId: dto.categoryId,
         status: requestedStatus,
         readingTimeMinutes,
@@ -158,6 +159,7 @@ export class AdminService {
         ...(dto.coverImageUrl !== undefined
           ? { coverImageUrl: dto.coverImageUrl }
           : {}),
+        ...(dto.contentType ? { contentType: dto.contentType } : {}),
         ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
         ...(dto.status ? { status: dto.status } : {}),
         ...(nextStatus === BlogPostStatus.PUBLISHED &&
