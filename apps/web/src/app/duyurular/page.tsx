@@ -16,9 +16,9 @@ export default async function AnnouncementsPage({ searchParams }: Props) {
 
   return (
     <main className="listing">
-      <small>Örnek Duyurular</small>
-      <h1>Duyurular</h1>
-      <form action="/duyurular" role="search">
+      <small className="yyu-stagger yyu-stagger-1">Güncel Duyurular</small>
+      <h1 className="yyu-stagger yyu-stagger-2">Duyurular</h1>
+      <form action="/duyurular" role="search" className="yyu-stagger yyu-stagger-3">
         <input
           key={query}
           type="search"

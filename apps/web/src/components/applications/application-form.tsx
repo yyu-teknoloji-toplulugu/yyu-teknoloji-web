@@ -82,7 +82,7 @@ export function ApplicationForm({ committees }: ApplicationFormProps) {
     return (
       <div className="form-panel">
         <div className="form-success">
-          <small>Örnek Başvuru Alındı · {result.status}</small>
+          <small>Başvuru Alındı</small>
           <h2>Başvurun kaydedildi!</h2>
           <p>
             Başvuru numaran: <strong>{result.id}</strong>. Yönetim kurulu

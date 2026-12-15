@@ -27,8 +27,8 @@ export default async function EventPage({ params }: Props) {
       <Link className="reset" href="/etkinlikler">
         ← Tüm etkinlikler
       </Link>
-      <article>
-        <small>Örnek etkinlik · Kayıt kapalı</small>
+      <article className="yyu-stagger yyu-stagger-2">
+        <small>Topluluk Etkinliği</small>
         <h1>{event.title}</h1>
         <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
         <p>{event.location}</p>
