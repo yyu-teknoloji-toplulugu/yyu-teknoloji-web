@@ -15,9 +15,9 @@
   - Tüm ana tablolarda tahmin edilemez `UUID` (`@id @default(uuid())`) kullanılır; sıralı tamsayı (`1, 2, 3`) ID ifşası (IDOR/enumeration) önlenir.
   - Çoktan çoğa ara tablo `blog_post_tags` bileşik birincil anahtar (`@@id([postId, tagId])`) kullanır.
 - **Referans Bütünlüğü (Referential Integrity):**
-  - Kritik içerik üreticileri (`events.created_by_id`, `announcements.author_id`, `blog_posts.author_id`) için `ON DELETE RESTRICT` uygulanarak yetim içerik oluşması engellenir.
-  - İsteğe bağlı ilişkilerde (`committee.lead_id`, `board_members.user_id`, `audit_logs.actor_id`, `checked_in_by_id`) `ON DELETE SET NULL` kullanılır.
-  - Bağımlı alt kayıtlarda (`committee_members`, `event_registrations`, `blog_post_tags`) `ON DELETE CASCADE` uygulanır.
+  - Kritik içerik üreticileri (`events.created_by_id`, `announcements.author_id`, `blog_posts.author_id`, `notification_campaigns.created_by_id`) için `ON DELETE RESTRICT` uygulanarak yetim içerik oluşması engellenir.
+  - İsteğe bağlı ilişkilerde (`committee.lead_id`, `board_members.user_id`, `audit_logs.actor_id`, `checked_in_by_id`, `notifications.campaign_id`) `ON DELETE SET NULL` kullanılır.
+  - Bağımlı alt kayıtlarda (`committee_members`, `event_registrations`, `blog_post_tags`, `device_tokens`, `notifications`) `ON DELETE CASCADE` uygulanır.
 - **Güvenlik:**
   - Tüm veritabanı erişimleri Prisma ORM parametreli sorguları üzerinden yürütülür; ham string birleştirme SQL yasaktır.
   - Parolalar ve yenileme token'ları yalnızca tek yönlü hash olarak (`password_hash`, `refresh_token_hash`) saklanır.
@@ -51,6 +51,10 @@ erDiagram
 
     users ||--o{ media_assets : "uploads (uploaded_by)"
     users ||--o{ audit_logs : "performs (actor_id)"
+    users ||--o{ device_tokens : "registers (user_id)"
+    users ||--o{ notifications : "receives (user_id)"
+    users ||--o{ notification_campaigns : "broadcasts (created_by_id)"
+    notification_campaigns ||--o{ notifications : "delivers (campaign_id)"
 
     users {
         uuid id PK
@@ -206,6 +210,7 @@ erDiagram
         string excerpt
         string content_md
         string cover_image_url
+        ContentType content_type
         BlogPostStatus status
         int reading_time_minutes
         uuid author_id FK
@@ -241,6 +246,46 @@ erDiagram
         string ip_hash
         timestamp created_at
     }
+
+    device_tokens {
+        uuid id PK
+        uuid user_id FK
+        string token UK
+        DevicePlatform platform
+        boolean is_active
+        timestamp last_used_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    notification_campaigns {
+        uuid id PK
+        string title
+        string body
+        NotificationType type
+        string target_id
+        NotificationCampaignStatus status
+        int sent_count
+        int failed_count
+        timestamp scheduled_at
+        timestamp sent_at
+        uuid created_by_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    notifications {
+        uuid id PK
+        uuid user_id FK
+        uuid campaign_id FK
+        string title
+        string body
+        NotificationType type
+        string target_id
+        boolean is_read
+        timestamp read_at
+        timestamp created_at
+    }
 ```
 
 ---
@@ -253,10 +298,14 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | --- | --- | --- |
 | `Role` | `SUPER_ADMIN`, `BOARD_MEMBER`, `EDITOR`, `COMMITTEE_LEAD`, `MEMBER` | Her kullanıcının sistem içi yetki seviyesi (`users.role`). Sabit 5 rol kümesi nedeniyle ayrı bir `roles` lookup tablosu yerine tip güvenli PostgreSQL enum tercih edilmiştir; bu sayede ekstra JOIN maliyeti olmadan NestJS `RolesGuard` ile birebir tip uyumu sağlanır. |
 | `BlogPostStatus` | `DRAFT`, `IN_REVIEW`, `PUBLISHED` | Blog yayın yaşam döngüsü (`EDITOR` en fazla `IN_REVIEW` yapabilir; `PUBLISHED` yalnızca `BOARD_MEMBER` / `SUPER_ADMIN`). |
+| `ContentType` | `BLOG`, `TECHNICAL_ARTICLE`, `NEWS` | `blog_posts.content_type` üzerinden Blog, Teknik Makale ve Haber içerik ayrımı (varsayılan `BLOG`). |
 | `EventStatus` | `UPCOMING`, `ONGOING`, `COMPLETED`, `CANCELLED` | Etkinlik durumu; kayıt yalnızca aktif etkinliklerde kabul edilir. |
 | `RegistrationStatus` | `REGISTERED`, `CANCELLED`, `ATTENDED` | Etkinlik kaydı ve QR yoklama durumu. |
 | `ApplicationType` | `MEMBERSHIP`, `COMMITTEE` | Topluluk genel üyeliği veya belirli bir komiteye başvuru türü. |
 | `ApplicationStatus` | `PENDING`, `APPROVED`, `REJECTED` | Başvuru inceleme durumu. |
+| `DevicePlatform` | `IOS`, `ANDROID` | Mobil push bildirim token'ının ait olduğu işletim sistemi platformu (`device_tokens.platform`). |
+| `NotificationType` | `EVENT`, `BLOG`, `NEWS`, `APPLICATION` | Bildirim kategorisi ve mobil uygulama içi deep-link hedef tipi (`notifications.type`, `notification_campaigns.type`). |
+| `NotificationCampaignStatus` | `DRAFT`, `SCHEDULED`, `SENT`, `FAILED` | Admin panelinden tetiklenen toplu push bildirim kampanyalarının yaşam döngüsü. |
 
 ---
 
@@ -287,7 +336,7 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | --- | --- | --- |
 | `blog_categories` | Teknik blog kategorileri | `slug` (`UNIQUE`). |
 | `blog_tags` | Makale etiketleri | `slug` (`UNIQUE`). |
-| `blog_posts` | Markdown tabanlı blog yazıları ve inceleme/yayın akışı | `slug` (`UNIQUE`), `INDEX(status, published_at)` herkese açık yayınlanmış yazı listesi için. |
+| `blog_posts` | Markdown tabanlı blog, teknik makale ve haber içerikleri (`content_type`) + inceleme/yayın akışı | `slug` (`UNIQUE`), `content_type` (`BLOG \| TECHNICAL_ARTICLE \| NEWS`), `INDEX(status, published_at)`, `INDEX(content_type, status, published_at)`. |
 | `blog_post_tags` | `blog_posts` ve `blog_tags` arasında N:M bağlantı tablosu | `PRIMARY KEY(post_id, tag_id)`, her iki tarafta `ON DELETE CASCADE`. |
 
 ### 4.4. Güvenlik, Medya ve Denetim Tabloları
@@ -296,6 +345,14 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | --- | --- | --- |
 | `media_assets` | Blog kapak görselleri, etkinlik afişleri ve sponsor logoları için medya metadata tablosu | `url`, `mime_type`, `size_bytes`, `uploaded_by -> users.id` (`ON DELETE SET NULL`), `alt_text`; `INDEX(uploaded_by, created_at)` ve `INDEX(mime_type, created_at)`. Backend katmanında izinli MIME listesi (`image/webp`, `image/png`, `image/jpeg`, `image/svg+xml`) ve maksimum dosya boyutu (örn. 5 MB) zorunlu tutulur. |
 | `audit_logs` | Yönetici aksiyonları, başvuru onayları, blog yayınlama ve QR check-in kayıtları | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)`; ham IP yerine tek yönlü `ip_hash` saklanır. |
+
+### 4.5. Mobil Push Bildirim ve Kampanya Tabloları
+
+| Tablo (`@@map`) | Amaç | Öne Çıkan Kısıtlar & İndeksler |
+| --- | --- | --- |
+| `device_tokens` | Mobil istemcilerin (iOS & Android) FCM push bildirim token kayıtları | `token` (`UNIQUE`), `platform` (`IOS \| ANDROID`), `is_active` (çıkışta pasifleştirme), `last_used_at`; `INDEX(user_id, is_active)` ve `INDEX(platform, is_active)`. |
+| `notification_campaigns` | Tek Merkezi Admin Paneli (`/admin`) üzerinden gönderilen toplu bildirim kampanyaları | `type` (`EVENT \| BLOG \| NEWS \| APPLICATION`), `status` (`DRAFT \| SCHEDULED \| SENT \| FAILED`), `sent_count`, `failed_count`, `created_by_id -> users.id` (`ON DELETE RESTRICT`); `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)`. |
+| `notifications` | Kullanıcının mobil uygulama içi Bildirim Merkezi kayıtları | `user_id -> users.id` (`ON DELETE CASCADE`), `campaign_id -> notification_campaigns.id` (`ON DELETE SET NULL`), `type`, `target_id`, `is_read`, `read_at`; `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)`. |
 
 ---
 
@@ -337,6 +394,7 @@ Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq 
 | --- | --- | --- |
 | `blog_posts` | `UNIQUE(slug)` | `/blog/[slug]` detay sayfasında O(log n) benzersiz slug araması. |
 | `blog_posts` | `INDEX(status, published_at)` | `/blog` sayfasında `WHERE status = 'PUBLISHED' ORDER BY published_at DESC` sorgusu. |
+| `blog_posts` | `INDEX(content_type, status, published_at)` | Web ve Mobil akışta Blog / Teknik Makale / Haber (`content_type`) bazlı yayınlanmış içerik filtrelemesi. |
 | `blog_posts` | `INDEX(category_id, status, published_at)` | `/blog?category=...` kategori filtreli yayınlanmış yazı listesi. |
 | `blog_posts` | `INDEX(author_id, status)` | `/admin/blog` ekranında editörün kendi `DRAFT` / `IN_REVIEW` yazılarını listelemesi. |
 | `events` | `UNIQUE(slug)` | `/etkinlikler/[slug]` detay sayfası hızlı araması. |
@@ -351,6 +409,9 @@ Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq 
 | `sponsors` | `INDEX(is_active, sort_order)` | Ana sayfa aktif sponsor vitrini sıralaması. |
 | `media_assets` | `INDEX(uploaded_by, created_at)` & `INDEX(mime_type, created_at)` | CMS medya kütüphanesinde yükleyen ve dosya türüne göre hızlı filtreleme. |
 | `audit_logs` | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)` | Güvenlik denetimi, yönetici bazlı geçmiş incelemesi ve kronolojik log akışı. |
+| `device_tokens` | `UNIQUE(token)`, `INDEX(user_id, is_active)`, `INDEX(platform, is_active)` | Tekil FCM token kaydı, kullanıcı çıkışında hızlı pasifleştirme ve aktif cihazlara toplu push gönderimi. |
+| `notifications` | `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)` | Mobil Bildirim Merkezi okunmamış sayaç (`is_read = false`), kronolojik listeleme ve kampanya bazlı teslimat takibi. |
+| `notification_campaigns` | `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)` | Admin panelinde geçmiş/zamanlanmış push kampanyalarının durum, tür ve yönetici bazlı listelenmesi. |
 
 ---
 
