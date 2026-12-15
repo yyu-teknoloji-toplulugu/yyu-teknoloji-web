@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-ci:
+    name: Web (lint, typecheck, build)
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no .env files are tracked
+        run: |
+          tracked_env=$(git ls-files -- '.env' '.env.*' 'apps/**/.env' 'apps/**/.env.*' ':!.env.example' ':!apps/**/.env.example')
+          if [ -n "$tracked_env" ]; then
+            echo "Hata: Takip edilen .env dosyalari tespit edildi:"
+            echo "$tracked_env"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint (@yyu/web - ESLint CLI)
+        run: npm run lint --workspace=@yyu/web
+
+      - name: Typecheck (@yyu/web)
+        run: npm run typecheck --workspace=@yyu/web
+
+      - name: Build (@yyu/web)
+        run: npm run build --workspace=@yyu/web
+
+  api-ci:
+    name: API (prisma, lint, typecheck, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema (@yyu/api)
+        shell: bash
+        run: |
+          DATABASE_URL=$(grep -E '^DATABASE_URL=' .env.example | head -n 1 | cut -d '=' -f2- | tr -d "\"'\r")
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Hata: .env.example icinde DATABASE_URL bulunamadi."
+            exit 1
+          fi
+          export DATABASE_URL
+          npm run prisma:validate --workspace=@yyu/api
+
+      - name: Generate Prisma client (@yyu/api)
+        run: npm run prisma:generate --workspace=@yyu/api
+
+      - name: Lint (@yyu/api)
+        run: npm run lint --workspace=@yyu/api
+
+      - name: Typecheck (@yyu/api)
+        run: npm run typecheck --workspace=@yyu/api
+
+      - name: Build (@yyu/api)
+        run: npm run build --workspace=@yyu/api
+
+      - name: Unit tests (@yyu/api)
+        run: node --test "apps/api/dist/**/*.spec.js"
