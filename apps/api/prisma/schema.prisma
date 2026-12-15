@@ -24,6 +24,31 @@ enum BlogPostStatus {
   PUBLISHED
 }
 
+enum ContentType {
+  BLOG
+  TECHNICAL_ARTICLE
+  NEWS
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+}
+
+enum NotificationType {
+  EVENT
+  BLOG
+  NEWS
+  APPLICATION
+}
+
+enum NotificationCampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENT
+  FAILED
+}
+
 enum EventStatus {
   UPCOMING
   ONGOING
@@ -73,9 +98,12 @@ model User {
   checkedInTickets     EventRegistration[] @relation("CheckedInBy")
   announcements        Announcement[]      @relation("AnnouncementAuthor")
   reviewedApplications Application[]       @relation("ApplicationReviewer")
-  blogPosts            BlogPost[]          @relation("BlogAuthor")
-  uploadedMedia        MediaAsset[]        @relation("MediaUploader")
-  auditLogs            AuditLog[]          @relation("AuditActor")
+  blogPosts             BlogPost[]             @relation("BlogAuthor")
+  uploadedMedia         MediaAsset[]           @relation("MediaUploader")
+  auditLogs             AuditLog[]             @relation("AuditActor")
+  deviceTokens          DeviceToken[]          @relation("UserDeviceTokens")
+  notifications         Notification[]         @relation("UserNotifications")
+  notificationCampaigns NotificationCampaign[] @relation("NotificationCampaignCreator")
 
   @@index([role, isActive])
   @@map("users")
@@ -276,6 +304,7 @@ model BlogPost {
   excerpt            String
   contentMd          String         @map("content_md")
   coverImageUrl      String?        @map("cover_image_url")
+  contentType        ContentType    @default(BLOG) @map("content_type")
   status             BlogPostStatus @default(DRAFT)
   readingTimeMinutes Int            @default(1) @map("reading_time_minutes")
   authorId           String         @map("author_id")
@@ -289,6 +318,7 @@ model BlogPost {
   tags     BlogPostTag[]
 
   @@index([status, publishedAt])
+  @@index([contentType, status, publishedAt])
   @@index([authorId, status])
   @@index([categoryId, status, publishedAt])
   @@map("blog_posts")
@@ -339,4 +369,66 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+model DeviceToken {
+  id         String         @id @default(uuid())
+  userId     String         @map("user_id")
+  token      String         @unique
+  platform   DevicePlatform
+  isActive   Boolean        @default(true) @map("is_active")
+  lastUsedAt DateTime       @default(now()) @map("last_used_at")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+
+  user User @relation("UserDeviceTokens", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+  @@index([platform, isActive])
+  @@map("device_tokens")
+}
+
+model NotificationCampaign {
+  id          String                     @id @default(uuid())
+  title       String
+  body        String
+  type        NotificationType
+  targetId    String?                    @map("target_id")
+  status      NotificationCampaignStatus @default(DRAFT)
+  sentCount   Int                        @default(0) @map("sent_count")
+  failedCount Int                        @default(0) @map("failed_count")
+  scheduledAt DateTime?                  @map("scheduled_at")
+  sentAt      DateTime?                  @map("sent_at")
+  createdById String                     @map("created_by_id")
+  createdAt   DateTime                   @default(now()) @map("created_at")
+  updatedAt   DateTime                   @updatedAt @map("updated_at")
+
+  createdBy     User           @relation("NotificationCampaignCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@index([status, createdAt])
+  @@index([type, sentAt])
+  @@index([createdById, createdAt])
+  @@map("notification_campaigns")
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  userId     String           @map("user_id")
+  campaignId String?          @map("campaign_id")
+  title      String
+  body       String
+  type       NotificationType
+  targetId   String?          @map("target_id")
+  isRead     Boolean          @default(false) @map("is_read")
+  readAt     DateTime?        @map("read_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  user     User                  @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  campaign NotificationCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
+  @@index([campaignId])
+  @@map("notifications")
 }

@@ -13,9 +13,9 @@ export default async function EventsPage({ searchParams }: Props) {
 
   return (
     <main className="listing">
-      <small>Örnek program</small>
-      <h1>Etkinlikler</h1>
-      <form action="/etkinlikler" role="search">
+      <small className="yyu-stagger yyu-stagger-1">Etkinlik Programı</small>
+      <h1 className="yyu-stagger yyu-stagger-2">Etkinlikler</h1>
+      <form action="/etkinlikler" role="search" className="yyu-stagger yyu-stagger-3">
         <input
           key={query}
           type="search"

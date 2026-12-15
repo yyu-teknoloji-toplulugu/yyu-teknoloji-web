@@ -12,9 +12,9 @@ export default async function AboutPage() {
 
   return (
     <main className="listing">
-      <small>Kurumsal · Örnek İçerik</small>
-      <h1>Hakkımızda &amp; Komiteler</h1>
-      <p>
+      <small className="yyu-stagger yyu-stagger-1">Kurumsal</small>
+      <h1 className="yyu-stagger yyu-stagger-2">Hakkımızda &amp; Komiteler</h1>
+      <p className="yyu-stagger yyu-stagger-3">
         Van Yüzüncü Yıl Üniversitesi Teknoloji Topluluğu; öğrencilerin yazılım,
         tasarım, veri bilimi ve girişimcilik alanlarında birlikte öğrenip proje
         ürettiği açık kaynak odaklı bir öğrenci topluluğudur.
@@ -45,7 +45,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="section-block">
+      <section className="section-block" id="komiteler">
         <div className="section-title">
           <h2>Aktif Komiteler</h2>
           <small>{committees.length} komite</small>

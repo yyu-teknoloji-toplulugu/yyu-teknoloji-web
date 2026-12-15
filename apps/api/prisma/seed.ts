@@ -5,7 +5,11 @@ import {
   ApplicationStatus,
   ApplicationType,
   BlogPostStatus,
+  ContentType,
+  DevicePlatform,
   EventStatus,
+  NotificationCampaignStatus,
+  NotificationType,
   PrismaClient,
   RegistrationStatus,
   Role,
@@ -469,7 +473,9 @@ async function main(): Promise<void> {
 
     const publishedPost = await prisma.blogPost.upsert({
       where: { slug: "postgresql-ve-prisma-ile-olceklenebilir-sema-tasarimi" },
-      update: {},
+      update: {
+        contentType: ContentType.TECHNICAL_ARTICLE,
+      },
       create: {
         title: "PostgreSQL ve Prisma ile Ölçeklenebilir Şema Tasarımı",
         slug: "postgresql-ve-prisma-ile-olceklenebilir-sema-tasarimi",
@@ -477,6 +483,7 @@ async function main(): Promise<void> {
           "Web ve mobil uygulamaların ortak kullanacağı ilişkisel veritabanı şemasını UUID, snake_case ve indeks stratejileriyle nasıl tasarladık?",
         contentMd:
           "# PostgreSQL ve Prisma ile Şema Tasarımı\n\nVan YYÜ Teknoloji Topluluğu platformunda tüm tablolar `snake_case` ve UUID birincil anahtar standardıyla tasarlanmıştır.",
+        contentType: ContentType.TECHNICAL_ARTICLE,
         status: BlogPostStatus.PUBLISHED,
         readingTimeMinutes: 4,
         authorId: committeeLead.id,
@@ -495,7 +502,9 @@ async function main(): Promise<void> {
 
     await prisma.blogPost.upsert({
       where: { slug: "nestjs-rbac-ve-jwt-guvenlik-mimarisi" },
-      update: {},
+      update: {
+        contentType: ContentType.BLOG,
+      },
       create: {
         title: "NestJS ile RBAC ve JWT Güvenlik Mimarisi",
         slug: "nestjs-rbac-ve-jwt-guvenlik-mimarisi",
@@ -503,10 +512,33 @@ async function main(): Promise<void> {
           "Topluluk yönetim paneli ve mobil API için rol bazlı erişim kontrolünün kurulumu.",
         contentMd:
           "# NestJS RBAC Mimarisi\n\nBu yazı editör incelemesi (IN_REVIEW) aşamasındaki örnek bir taslaktır.",
+        contentType: ContentType.BLOG,
         status: BlogPostStatus.IN_REVIEW,
         readingTimeMinutes: 5,
         authorId: editorUser.id,
         categoryId: dbCategory.id,
+      },
+    });
+
+    const newsPost = await prisma.blogPost.upsert({
+      where: { slug: "yyu-teknoloji-mobil-uygulamasi-gelistirme-sureci-basladi" },
+      update: {
+        contentType: ContentType.NEWS,
+        status: BlogPostStatus.PUBLISHED,
+      },
+      create: {
+        title: "YYÜ Teknoloji Mobil Uygulaması Geliştirme Süreci Başladı",
+        slug: "yyu-teknoloji-mobil-uygulamasi-gelistirme-sureci-basladi",
+        excerpt:
+          "Etkinlik QR bileti, teknik makaleler ve anlık bildirimleri tek çatı altında toplayacak Flutter mobil uygulamamızın ilk sprint'i başladı.",
+        contentMd:
+          "# YYÜ Teknoloji Mobil Uygulaması\n\nYazılım Geliştirme Komitesi tarafından geliştirilen mobil uygulama, web sitemizle ortak veritabanı ve tek merkezi yönetim paneli üzerinden çalışacak.",
+        contentType: ContentType.NEWS,
+        status: BlogPostStatus.PUBLISHED,
+        readingTimeMinutes: 2,
+        authorId: superAdmin.id,
+        categoryId: dbCategory.id,
+        publishedAt: now,
       },
     });
 
@@ -555,7 +587,77 @@ async function main(): Promise<void> {
       });
     }
 
-    // 12. Denetim Kaydı (AuditLog)
+    // 12. Mobil Bildirim Altyapısı (device_tokens, notification_campaigns, notifications)
+    await prisma.deviceToken.upsert({
+      where: { token: "dev-seed-android-member-token-001" },
+      update: {
+        userId: memberUser.id,
+        platform: DevicePlatform.ANDROID,
+        isActive: true,
+        lastUsedAt: now,
+      },
+      create: {
+        userId: memberUser.id,
+        token: "dev-seed-android-member-token-001",
+        platform: DevicePlatform.ANDROID,
+        isActive: true,
+        lastUsedAt: now,
+      },
+    });
+
+    const existingCampaign = await prisma.notificationCampaign.findFirst({
+      where: {
+        type: NotificationType.EVENT,
+        targetId: hackathonEvent.id,
+      },
+    });
+
+    const hackathonCampaign =
+      existingCampaign ??
+      (await prisma.notificationCampaign.create({
+        data: {
+          title: "Van YYÜ Hackathon 2026 Kayıtları Açıldı!",
+          body: "36 saatlik yazılım ve yapay zeka maratonuna tek tıkla kayıt olup QR biletini oluşturabilirsin.",
+          type: NotificationType.EVENT,
+          targetId: hackathonEvent.id,
+          status: NotificationCampaignStatus.SENT,
+          sentCount: 1,
+          failedCount: 0,
+          sentAt: now,
+          createdById: superAdmin.id,
+        },
+      }));
+
+    const existingMemberNotifications = await prisma.notification.count({
+      where: { userId: memberUser.id },
+    });
+
+    if (existingMemberNotifications === 0) {
+      await prisma.notification.createMany({
+        data: [
+          {
+            userId: memberUser.id,
+            campaignId: hackathonCampaign.id,
+            title: hackathonCampaign.title,
+            body: hackathonCampaign.body,
+            type: NotificationType.EVENT,
+            targetId: hackathonEvent.id,
+            isRead: false,
+          },
+          {
+            userId: memberUser.id,
+            title: "Yeni Topluluk Haberi Yayınlandı",
+            body: newsPost.title,
+            type: NotificationType.NEWS,
+            targetId: newsPost.id,
+            isRead: true,
+            readAt: now,
+          },
+        ],
+      });
+    }
+
+    // 13. Denetim Kaydı (AuditLog)
     const existingSeedAudit = await prisma.auditLog.count({
       where: { action: "DATABASE_SEED_INITIALIZED" },
     });
