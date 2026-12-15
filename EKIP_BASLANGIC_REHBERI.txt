@@ -113,8 +113,9 @@ ADIM 1 — GÖREVİNİ GÖR (MASTER BOARD):
 - Kendi adına atanmış "Todo" görevlerini incele.
 - Görevine başlamadan önce kartın durumunu "Üzerinde çalışılanlar" yap.
 - Görev açıklamasındaki "Beklediği Görevler (Bağımlılıklar)" kısmını oku;
-  örneğin Frontend yapacaksan önce Figma tasarımına (#1, #6) ve Backend
-  Swagger sözleşmesine (#9) bak.
+  örneğin Frontend yapacaksan mevcut `apps/web` temel yapısını, referans
+  tasarım çizgisini (`kapsul.org.tr`) ve Backend API sözleşmesini
+  (`docs/api-contract.md`) baz alarak ilerle.
 
 ADIM 2 — MAIN BRANCH'İNİ GÜNCELLE:
 Her yeni görev öncesi mutlaka son kodu çek:
@@ -162,9 +163,12 @@ ADIM 6 — PULL REQUEST (PR) AÇ VE İNCELEMEYE GÖNDER:
 --------------------------------------------------------------------
 BÖLÜM 7: ROLLERE GÖRE SPRINT 1 BAŞLANGIÇ NOTLARI
 --------------------------------------------------------------------
-- Zeynep Gülsoy (@gulsoyzeynep13-wq - UI/UX):
-  Görevlerin: #1 (Kurumsal Sayfalar & Tasarım Sistemi) ve #6 (Blog & Admin
-  Paneli Wireframe). Figma linkini ilgili issue altına yorum olarak bırak.
+- Zeynep Gülsoy (@gulsoyzeynep13-wq - Frontend & UI Geliştirme):
+  Stratejimiz gereği ayrı Figma tasarımları yerine doğrudan Next.js +
+  Tailwind CSS tarafında Baran ile senkron (referans site: `kapsul.org.tr`)
+  geliştirme yapıyorsun. Görevlerin: #6 (Kurumsal Sayfalar Geçiş
+  Efektleri, Responsive Cila ve Görsel Bütünlük) ve #11 (Blog & Makale
+  Sayfaları: `/blog`, `/blog/[slug]`).
 
 - Serhat Pulat (@srhatplt0 - Veritabanı):
   Görevlerin: #3, #8 (PostgreSQL + Prisma ER Şeması: Kullanıcı, Etkinlik,
@@ -176,11 +180,12 @@ BÖLÜM 7: ROLLERE GÖRE SPRINT 1 BAŞLANGIÇ NOTLARI
   Mobil Ortak QR Bilet & Admin Check-in API). Swagger ve örnek JSON
   çıktılarını erken yayınlaman Frontend ve Mobil ekibini hızlandırır!
 
-- Baran Öztunç (@baran-oztunc - Frontend):
-  Görevlerin: #2 (Next.js İskelet + Ana Sayfa/Etkinlik), #11 (Blog &
-  Makale Sayfaları), #12 (Admin Paneli CMS) ve #16 (Etkinlik Kayıt,
-  Üye QR Bileti & Admin Kamera QR Check-in Ekranı). Backend bitmeden
-  mock JSON ile paralel geliştirme yapabilirsin.
+- Baran Öztunç (@baran-oztunc - Frontend Geliştirme):
+  Görevlerin: #2 (Next.js İskelet + Ana Sayfa/Etkinlik), #12 (Admin
+  Paneli CMS) ve #16 (Etkinlik Kayıt, Üye QR Bileti & Admin Kamera QR
+  Check-in Ekranı). Zeynep ile `kapsul.org.tr` referans çizgisinde
+  senkron kalarak Backend API entegrasyonlarını (`docs/api-contract.md`)
+  ilerletebilirsin.
 
 - Bulut Sarıtaş (@bulutsrttt - DevOps):
   Görevlerin: #4 (Monorepo `apps/web` + `apps/api`, `docker-compose.yml`
