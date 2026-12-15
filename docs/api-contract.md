@@ -70,12 +70,15 @@ Tüm başarılı yanıtlar standart zarf içinde döner:
 ```
 
 ## 5. Admin CMS (`/admin`, Bearer + RBAC)
+- `GET /admin/dashboard` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR | COMMITTEE_LEAD`) — özet sayaçlar (`totalEvents`, `upcomingEvents`, `pendingApplications`, `blog: { draft, inReview, published }`, `totalAnnouncements`, `activeMembers`, `recentAuditLogs`)
 - `GET /admin/blog/posts` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR`)
 - `POST /admin/blog/posts` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR`)
 - `PATCH /admin/blog/posts/:id` (`EDITOR` sadece kendi yazısını düzenler, `PUBLISHED` yapamaz)
 - `DELETE /admin/blog/posts/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
-- `POST /admin/events`, `PATCH /admin/events/:id` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
-- `POST /admin/announcements` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
+- `GET /admin/events`, `POST /admin/events`, `PATCH /admin/events/:id` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
+- `DELETE /admin/events/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
+- `GET /admin/announcements`, `POST /admin/announcements` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
+- `DELETE /admin/announcements/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
 - `GET /admin/applications` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
 - `PATCH /admin/applications/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
 - `GET /admin/audit-logs` (`SUPER_ADMIN | BOARD_MEMBER`)

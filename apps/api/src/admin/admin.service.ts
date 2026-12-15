@@ -287,6 +287,186 @@ export class AdminService {
     return updated;
   }
 
+  async getDashboardSummary() {
+    const [
+      totalEvents,
+      upcomingEvents,
+      pendingApplications,
+      draftPosts,
+      inReviewPosts,
+      publishedPosts,
+      totalAnnouncements,
+      activeMembers,
+      recentAuditLogs,
+    ] = await Promise.all([
+      this.prisma.event.count(),
+      this.prisma.event.count({ where: { status: "UPCOMING" } }),
+      this.prisma.application.count({ where: { status: ApplicationStatus.PENDING } }),
+      this.prisma.blogPost.count({ where: { status: BlogPostStatus.DRAFT } }),
+      this.prisma.blogPost.count({ where: { status: BlogPostStatus.IN_REVIEW } }),
+      this.prisma.blogPost.count({ where: { status: BlogPostStatus.PUBLISHED } }),
+      this.prisma.announcement.count(),
+      this.prisma.user.count({ where: { isActive: true } }),
+      this.prisma.auditLog.findMany({
+        take: 5,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          action: true,
+          entityType: true,
+          entityId: true,
+          createdAt: true,
+          actor: { select: { id: true, fullName: true, role: true } },
+        },
+      }),
+    ]);
+
+    return {
+      counts: {
+        totalEvents,
+        upcomingEvents,
+        pendingApplications,
+        blog: {
+          draft: draftPosts,
+          inReview: inReviewPosts,
+          published: publishedPosts,
+        },
+        totalAnnouncements,
+        activeMembers,
+      },
+      recentAuditLogs,
+    };
+  }
+
+  async listEvents(query: PaginationQueryDto) {
+    const skip = (query.page - 1) * query.limit;
+    const where = query.search
+      ? {
+          OR: [
+            { title: { contains: query.search, mode: "insensitive" as const } },
+            { location: { contains: query.search, mode: "insensitive" as const } },
+          ],
+        }
+      : {};
+
+    const [items, total] = await Promise.all([
+      this.prisma.event.findMany({
+        where,
+        skip,
+        take: query.limit,
+        orderBy: { startsAt: "desc" },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          location: true,
+          startsAt: true,
+          endsAt: true,
+          capacity: true,
+          status: true,
+          committee: { select: { id: true, name: true } },
+          _count: { select: { registrations: true } },
+        },
+      }),
+      this.prisma.event.count({ where }),
+    ]);
+
+    return {
+      data: items,
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    };
+  }
+
+  async deleteEvent(
+    actor: AuthenticatedUser,
+    eventId: string,
+    ipHash: string | null,
+  ) {
+    const existing = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, title: true },
+    });
+    if (!existing) {
+      throw new NotFoundException("Etkinlik bulunamadı.");
+    }
+
+    await this.prisma.event.delete({ where: { id: eventId } });
+    await this.writeAudit(actor.id, "EVENT_DELETE", "event", eventId, ipHash, {
+      title: existing.title,
+    });
+    return { deleted: true };
+  }
+
+  async listAnnouncements(query: PaginationQueryDto) {
+    const skip = (query.page - 1) * query.limit;
+    const where = query.search
+      ? {
+          OR: [
+            { title: { contains: query.search, mode: "insensitive" as const } },
+            { content: { contains: query.search, mode: "insensitive" as const } },
+          ],
+        }
+      : {};
+
+    const [items, total] = await Promise.all([
+      this.prisma.announcement.findMany({
+        where,
+        skip,
+        take: query.limit,
+        orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          isPinned: true,
+          publishedAt: true,
+          author: { select: { id: true, fullName: true } },
+        },
+      }),
+      this.prisma.announcement.count({ where }),
+    ]);
+
+    return {
+      data: items,
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    };
+  }
+
+  async deleteAnnouncement(
+    actor: AuthenticatedUser,
+    announcementId: string,
+    ipHash: string | null,
+  ) {
+    const existing = await this.prisma.announcement.findUnique({
+      where: { id: announcementId },
+      select: { id: true, title: true },
+    });
+    if (!existing) {
+      throw new NotFoundException("Duyuru bulunamadı.");
+    }
+
+    await this.prisma.announcement.delete({ where: { id: announcementId } });
+    await this.writeAudit(
+      actor.id,
+      "ANNOUNCEMENT_DELETE",
+      "announcement",
+      announcementId,
+      ipHash,
+      { title: existing.title },
+    );
+    return { deleted: true };
+  }
+
   async createAnnouncement(
     actor: AuthenticatedUser,
     dto: CreateAnnouncementDto,

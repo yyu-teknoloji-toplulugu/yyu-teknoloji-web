@@ -36,6 +36,13 @@ import { ReviewApplicationDto } from "./dto/review-application.dto";
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
+  @Get("dashboard")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.EDITOR, Role.COMMITTEE_LEAD)
+  @ApiOperation({ summary: "Admin paneli özet sayıları ve son denetim kayıtları" })
+  getDashboard() {
+    return this.adminService.getDashboardSummary();
+  }
+
   @Get("blog/posts")
   @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.EDITOR)
   @ApiOperation({ summary: "Admin/Editör blog yazılarını listele" })
@@ -85,6 +92,13 @@ export class AdminController {
     return this.adminService.deleteBlogPost(user, postId, hashIp(request.ip));
   }
 
+  @Get("events")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.COMMITTEE_LEAD)
+  @ApiOperation({ summary: "Admin etkinlik listesi" })
+  listEvents(@Query() query: PaginationQueryDto) {
+    return this.adminService.listEvents(query);
+  }
+
   @Post("events")
   @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.COMMITTEE_LEAD)
   @ApiOperation({ summary: "Yeni etkinlik oluştur" })
@@ -113,6 +127,24 @@ export class AdminController {
     );
   }
 
+  @Delete("events/:id")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({ summary: "Etkinliği sil (Sadece Yönetim/Admin)" })
+  deleteEvent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) eventId: string,
+    @Req() request: Request,
+  ) {
+    return this.adminService.deleteEvent(user, eventId, hashIp(request.ip));
+  }
+
+  @Get("announcements")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.COMMITTEE_LEAD)
+  @ApiOperation({ summary: "Admin duyuru listesi" })
+  listAnnouncements(@Query() query: PaginationQueryDto) {
+    return this.adminService.listAnnouncements(query);
+  }
+
   @Post("announcements")
   @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.COMMITTEE_LEAD)
   @ApiOperation({ summary: "Yeni duyuru yayınla" })
@@ -122,6 +154,21 @@ export class AdminController {
     @Req() request: Request,
   ) {
     return this.adminService.createAnnouncement(user, dto, hashIp(request.ip));
+  }
+
+  @Delete("announcements/:id")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({ summary: "Duyuruyu sil (Sadece Yönetim/Admin)" })
+  deleteAnnouncement(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) announcementId: string,
+    @Req() request: Request,
+  ) {
+    return this.adminService.deleteAnnouncement(
+      user,
+      announcementId,
+      hashIp(request.ip),
+    );
   }
 
   @Get("applications")

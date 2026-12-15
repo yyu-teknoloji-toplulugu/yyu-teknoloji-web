@@ -94,3 +94,23 @@ jobs:
 
       - name: Unit tests (@yyu/api)
         run: node --test "apps/api/dist/**/*.spec.js"
+
+  secret-scan:
+    name: Security (Gitleaks Open-Source CLI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install Gitleaks CLI (open-source)
+        run: |
+          GITLEAKS_VERSION="8.24.2"
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o gitleaks.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
+          rm -f gitleaks.tar.gz
+
+      - name: Run Gitleaks secret scan
+        run: gitleaks git --no-banner --redact --verbose .
