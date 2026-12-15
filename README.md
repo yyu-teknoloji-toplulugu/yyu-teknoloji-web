@@ -27,8 +27,8 @@ Detaylı sistem mimarisi ve veri modeli özeti için [`docs/architecture.md`](do
 | Rol | Sorumlu | GitHub |
 | --- | --- | --- |
 | Proje Lideri & Siber Güvenlik / QA Tek Yetkilisi | Barış Someroğlu | `@barissomeroglu10` |
-| UI / UX Tasarımı | Zeynep Gülsoy | `@gulsoyzeynep13-wq` |
-| Frontend Geliştirme (Web - Next.js) | Baran Öztunç | `@baran-oztunc` |
+| Frontend & UI Geliştirme (Blog, Görsel Bütünlük & Animasyon) | Zeynep Gülsoy | `@gulsoyzeynep13-wq` |
+| Frontend Geliştirme (Admin Paneli, QR Check-in & API Entegrasyonu) | Baran Öztunç | `@baran-oztunc` |
 | Backend & API (Web & Mobil Ortak - NestJS) | Medine Akıncı | `@medineakinci1212-tech` |
 | Veritabanı Mimarisi (PostgreSQL & Prisma) | Serhat Pulat | `@srhatplt0` |
 | DevOps, Sunucu & Deployment | Bulut Sarıtaş | `@bulutsrttt` |
@@ -37,7 +37,8 @@ Detaylı sistem mimarisi ve veri modeli özeti için [`docs/architecture.md`](do
 
 - **Merkezi Pano:** Tüm görevler `yyu-teknoloji-toplulugu` organizasyonunun 1 numaralı GitHub Project panosu (*YYÜ Teknoloji Topluluğu Yazılım Komitesi - Master Board*) üzerinden takip edilir:
   `Backlog -> Todo -> Üzerinde çalışılanlar -> In Review (PR) -> Done`
-- **Sözleşme Öncelikli Geliştirme (Contract-First):** Veritabanı (Prisma şeması) ve Backend (Swagger `/api/docs` + örnek JSON yanıtları) ilk aşamada sözleşmeyi yayınlar; Frontend ekibi paralel olarak mock verilerle geliştirme yapar.
+- **Design-in-Code (Referans Bazlı Frontend Geliştirme):** Sıfırdan Figma çizimleriyle vakit kaybetmek yerine Frontend ekibi (`@baran-oztunc` ve `@gulsoyzeynep13-wq`) `kapsul.org.tr` görsel ve geçiş çizgisini referans alarak doğrudan Next.js + Tailwind CSS üzerinde senkron şekilde geliştirme yapar.
+- **Sözleşme Öncelikli Geliştirme (Contract-First):** Veritabanı (Prisma şeması) ve Backend (Swagger `/api/docs` + [`docs/api-contract.md`](docs/api-contract.md)) sözleşmesi doğrultusunda Frontend ekibi paralel olarak geliştirme yapar.
 - **Branch & PR Standardı:**
   1. `main` branch'i korumalıdır; doğrudan commit/push yapılamaz.
   2. Her görev için `feat/<gorev-adi>` veya `fix/<hata-adi>` formatında branch açılır.
