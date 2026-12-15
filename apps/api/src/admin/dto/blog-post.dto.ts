@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { BlogPostStatus } from "@prisma/client";
+import { BlogPostStatus, ContentType } from "@prisma/client";
 import {
   ArrayMaxSize,
   IsArray,
@@ -51,6 +51,11 @@ export class CreateBlogPostDto {
   @IsOptional()
   @IsEnum(BlogPostStatus)
   status?: BlogPostStatus;
+
+  @ApiPropertyOptional({ enum: ContentType, default: ContentType.BLOG })
+  @IsOptional()
+  @IsEnum(ContentType)
+  contentType?: ContentType;
 }
 
 export class UpdateBlogPostDto {
@@ -88,4 +93,9 @@ export class UpdateBlogPostDto {
   @IsOptional()
   @IsEnum(BlogPostStatus)
   status?: BlogPostStatus;
+
+  @ApiPropertyOptional({ enum: ContentType })
+  @IsOptional()
+  @IsEnum(ContentType)
+  contentType?: ContentType;
 }
