@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EventCountdown } from "@/components/events/event-countdown";
 import { EventGrid } from "@/components/events/event-grid";
+import { getBlogPosts } from "@/lib/api/blog";
 import { getAnnouncements, getSponsors } from "@/lib/api/community";
 import { getEvents, getNextUpcomingEvent } from "@/lib/api/events";
 import { formatEventDate } from "@/lib/utils/date";
@@ -8,14 +9,18 @@ import { formatEventDate } from "@/lib/utils/date";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [events, next, announcements, sponsors] = await Promise.all([
-    getEvents(),
-    getNextUpcomingEvent(),
-    getAnnouncements(),
-    getSponsors(),
-  ]);
+  const [events, next, announcements, sponsors, blogResult] = await Promise.all(
+    [
+      getEvents(),
+      getNextUpcomingEvent(),
+      getAnnouncements(),
+      getSponsors(),
+      getBlogPosts({ limit: 1 }),
+    ],
+  );
 
   const latestAnnouncement = announcements[0];
+  const latestPost = blogResult.data[0];
 
   return (
     <main>
@@ -75,7 +80,21 @@ export default async function HomePage() {
         </div>
         <div>
           <h2>Teknik blog</h2>
-          <p>Yakında teknik yazılar ve rehberlerle yayında (#11).</p>
+          {latestPost ? (
+            <p>
+              <strong>
+                <Link href={`/blog/${latestPost.slug}`}>
+                  {latestPost.title}
+                </Link>
+              </strong>{" "}
+              —{" "}
+              <Link className="reset" href="/blog">
+                Tüm makaleler ↗
+              </Link>
+            </p>
+          ) : (
+            <p>Henüz yayımlanmış teknik yazı yok.</p>
+          )}
         </div>
         <div>
           <h2>Paydaşlar</h2>
