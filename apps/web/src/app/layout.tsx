@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { AnnouncementDrawer } from "@/components/ui/announcement-drawer";
 import { Footer } from "@/components/layout/footer";
 import { FloatingNavbar } from "@/components/layout/floating-navbar";
+import { PublicChrome } from "@/components/layout/public-chrome";
 import { PageTransitionProvider } from "@/components/motion/page-transition-provider";
 import { TransitionProgressBar } from "@/components/motion/transition-progress-bar";
 import { getAnnouncements } from "@/lib/api/community";
@@ -64,8 +65,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         </a>
         <PageTransitionProvider>
           <TransitionProgressBar />
-          <FloatingNavbar />
-          <AnnouncementDrawer announcements={announcements} />
+          <PublicChrome>
+            <FloatingNavbar />
+            <AnnouncementDrawer announcements={announcements} />
+          </PublicChrome>
           <div
             id="main-content"
             tabIndex={-1}
@@ -74,7 +77,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           >
             {children}
           </div>
-          <Footer />
+          <PublicChrome>
+            <Footer />
+          </PublicChrome>
         </PageTransitionProvider>
       </body>
     </html>
