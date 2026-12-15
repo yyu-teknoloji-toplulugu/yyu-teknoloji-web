@@ -49,6 +49,7 @@ erDiagram
     blog_posts ||--o{ blog_post_tags : "tagged"
     blog_tags ||--o{ blog_post_tags : "applied"
 
+    users ||--o{ media_assets : "uploads (uploaded_by)"
     users ||--o{ audit_logs : "performs (actor_id)"
 
     users {
@@ -63,6 +64,8 @@ erDiagram
         Role role
         boolean is_active
         string refresh_token_hash
+        timestamp kvkk_consent_at
+        timestamp anonymized_at
         timestamp created_at
         timestamp updated_at
     }
@@ -164,6 +167,7 @@ erDiagram
         string review_note
         uuid reviewed_by_id FK
         timestamp reviewed_at
+        timestamp kvkk_consent_at
         timestamp created_at
         timestamp updated_at
     }
@@ -214,6 +218,17 @@ erDiagram
     blog_post_tags {
         uuid post_id PK,FK
         uuid tag_id PK,FK
+    }
+
+    media_assets {
+        uuid id PK
+        string url
+        string mime_type
+        int size_bytes
+        uuid uploaded_by FK
+        string alt_text
+        timestamp created_at
+        timestamp updated_at
     }
 
     audit_logs {
@@ -275,11 +290,12 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | `blog_posts` | Markdown tabanlı blog yazıları ve inceleme/yayın akışı | `slug` (`UNIQUE`), `INDEX(status, published_at)` herkese açık yayınlanmış yazı listesi için. |
 | `blog_post_tags` | `blog_posts` ve `blog_tags` arasında N:M bağlantı tablosu | `PRIMARY KEY(post_id, tag_id)`, her iki tarafta `ON DELETE CASCADE`. |
 
-### 4.4. Güvenlik & Denetim Tablosu
+### 4.4. Güvenlik, Medya ve Denetim Tabloları
 
 | Tablo (`@@map`) | Amaç | Öne Çıkan Kısıtlar & İndeksler |
 | --- | --- | --- |
-| `audit_logs` | Yönetici aksiyonları, başvuru onayları ve QR check-in kayıtları | `INDEX(entity_type, entity_id)`, `INDEX(created_at)`, `ip_hash` ile ham IP yerine özet değer saklama. |
+| `media_assets` | Blog kapak görselleri, etkinlik afişleri ve sponsor logoları için medya metadata tablosu | `url`, `mime_type`, `size_bytes`, `uploaded_by -> users.id` (`ON DELETE SET NULL`), `alt_text`; `INDEX(uploaded_by, created_at)` ve `INDEX(mime_type, created_at)`. Backend katmanında izinli MIME listesi (`image/webp`, `image/png`, `image/jpeg`, `image/svg+xml`) ve maksimum dosya boyutu (örn. 5 MB) zorunlu tutulur. |
+| `audit_logs` | Yönetici aksiyonları, başvuru onayları, blog yayınlama ve QR check-in kayıtları | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)`; ham IP yerine tek yönlü `ip_hash` saklanır. |
 
 ---
 
@@ -291,7 +307,54 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 
 ---
 
-## 6. Lokal Veritabanı Kurulum ve Doğrulama Komutları
+## 6. KVKK Uyumluluğu — Kişisel Veri Koruma, Saklama ve Maskeleme Politikası
+
+6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında `users` ve `applications` tablolarındaki kişisel veriler (`full_name`, `email`, `phone`, `student_number`) aşağıdaki kurallara tabidir:
+
+### 6.1. Kişisel Veri Envanteri ve Saklama Süreleri (Retention)
+
+| Tablo | Kişisel Veri Sütunları | Açık Rıza / Dayanak | Saklama Süresi ve İmha Stratejisi |
+| --- | --- | --- | --- |
+| `users` | `full_name`, `email`, `phone`, `student_number`, `department` | Üyelik sözleşmesi + `kvkk_consent_at` zaman damgası | Hesap aktif olduğu sürece saklanır. Üyelik iptali veya silme talebinde (KVKK m.7) referans bütünlüğünü bozmamak için kayıt silinmek yerine anonimleştirilir (`anonymized_at = NOW()`, `email = 'deleted-<uuid>@anon.local'`, `phone = NULL`, `student_number = NULL`, `is_active = false`). |
+| `applications` | `full_name`, `email`, `phone`, `student_number`, `department`, `motivation` | Başvuru formu aydınlatma metni onayı (`kvkk_consent_at`) | Reddedilen (`REJECTED`) başvurular dönem sonunda (**en geç 6 ay** içinde) anonimleştirilir veya silinir. Onaylanan (`APPROVED`) başvurular üyelik dönemini takiben **1 yıl** sonunda kişisel alanlarından arındırılır. |
+| `audit_logs` | `actor_id`, `ip_hash`, `metadata` | Güvenlik & hukuki yükümlülük | Düz istemci IP adresi asla saklanmaz; salt eklenmiş SHA-256 `ip_hash` kaydedilir. `metadata` JSON alanına ham şifre, token, telefon veya öğrenci numarası yazılmaz. |
+
+### 6.2. Minimum Yetki ve Maskeleme Kuralları
+
+- **Herkese Açık (Public) Uç Noktalar:** `/blog`, `/events`, `/committees` yanıtlarında yazar/lider için yalnızca `full_name` ve `avatar_url` döner; `email`, `phone`, `student_number` asla döndürülmez.
+- **Admin Liste Görünümleri (`GET /admin/applications`, `GET /admin/events/:id/registrations`):**
+  - `COMMITTEE_LEAD`: Yalnızca kendi komitesine ait başvuruları görür; liste görünümünde telefon (`05** *** **89`) ve öğrenci numarası (`202*****12`) maskelenir.
+  - `BOARD_MEMBER` ve `SUPER_ADMIN`: Yalnızca başvuru/etkinlik operasyonu için gerekli detay ekranında tam bilgiye erişir; kritik görüntüleme ve durum değişikliği işlemleri `audit_logs` tablosuna yazılır.
+  - `EDITOR` ve `MEMBER`: Başka kullanıcıların `applications` veya kişisel `users` kayıtlarına hiçbir koşulda erişemez.
+
+---
+
+## 7. PostgreSQL İndeks Optimizasyon Kararları
+
+Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq Scan`) düşmemesi için tanımlanan B-Tree indeksleri:
+
+| Tablo | İndeks / Kısıt | Hedef Sorgu ve Optimizasyon Gerekçesi |
+| --- | --- | --- |
+| `blog_posts` | `UNIQUE(slug)` | `/blog/[slug]` detay sayfasında O(log n) benzersiz slug araması. |
+| `blog_posts` | `INDEX(status, published_at)` | `/blog` sayfasında `WHERE status = 'PUBLISHED' ORDER BY published_at DESC` sorgusu. |
+| `blog_posts` | `INDEX(category_id, status, published_at)` | `/blog?category=...` kategori filtreli yayınlanmış yazı listesi. |
+| `blog_posts` | `INDEX(author_id, status)` | `/admin/blog` ekranında editörün kendi `DRAFT` / `IN_REVIEW` yazılarını listelemesi. |
+| `events` | `UNIQUE(slug)` | `/etkinlikler/[slug]` detay sayfası hızlı araması. |
+| `events` | `INDEX(status, starts_at)` | Ana sayfa yaklaşan etkinlik geri sayımı (`status = 'UPCOMING' ORDER BY starts_at ASC`). |
+| `events` | `INDEX(starts_at, status)` | Tarih aralığına göre etkinlik takvimi ve dönem raporları (`starts_at BETWEEN ... AND status = ...`). |
+| `events` | `INDEX(committee_id, status)` | Komite detay sayfasında ilgili komitenin etkinliklerini filtreleme. |
+| `event_registrations` | `UNIQUE(qr_token)` | Kapıda QR okutma (`POST /admin/events/:id/check-in`) sırasında anlık bilet doğrulama. |
+| `event_registrations` | `UNIQUE(event_id, user_id)` & `INDEX(event_id, status)` | Mükerrer kayıt önleme ve admin yoklama sayaçları (`REGISTERED` vs `ATTENDED`). |
+| `event_registrations` | `INDEX(user_id, status)` | Web & Mobil ortak `GET /me/registrations` ("Biletlerim") sorgusunu hızlandırır. |
+| `applications` | `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Bekleyen başvuru kuyruğu, komite bazlı inceleme ve mükerrer başvuru kontrolü. |
+| `users` | `UNIQUE(email)` & `INDEX(role, is_active)` | Hızlı login doğrulaması ve aktif yönetici/editör listeleri. |
+| `sponsors` | `INDEX(is_active, sort_order)` | Ana sayfa aktif sponsor vitrini sıralaması. |
+| `media_assets` | `INDEX(uploaded_by, created_at)` & `INDEX(mime_type, created_at)` | CMS medya kütüphanesinde yükleyen ve dosya türüne göre hızlı filtreleme. |
+| `audit_logs` | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)` | Güvenlik denetimi, yönetici bazlı geçmiş incelemesi ve kronolojik log akışı. |
+
+---
+
+## 8. Lokal Veritabanı Kurulum ve Doğrulama Komutları
 
 ```bash
 # 1. .env.example şablonunu kök ve apps/api içine .env olarak kopyalayıp lokal değerlerinizle doldurun
