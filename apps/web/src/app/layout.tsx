@@ -20,6 +20,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="tr">
       <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
+        <a className="skip-link" href="#main-content">
+          Ana içeriğe atla
+        </a>
         <div className="campus">
           <Header />
           {children}
