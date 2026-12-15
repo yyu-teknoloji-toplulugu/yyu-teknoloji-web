@@ -38,11 +38,11 @@ Bu projede yer alan ekip üyeleri ve kesin görev sınırları aşağıdaki gibi
 - Barış Someroğlu (@barissomeroglu10) — Proje Lideri & Siber Güvenlik / QA Tek Yetkilisi:
   Topluluk Başkanı ve Yazılım Geliştirme Komitesi Lideridir. Projenin genel koordinasyonundan, mimari kararlardan, GitHub görev (Issue) yönetiminden ve tüm Pull Request (PR) onaylarından sorumludur. Siber Güvenlik ve Yazılım Testi (QA) alanındaki tek yetkilidir; tüm kodları güvenlik açıklarına, yetkilendirme hatalarına ve veri sızıntılarına karşı denetler.
 
-- Zeynep Gülsoy (@gulsoyzeynep13-wq) — UI / UX Tasarımcısı:
-  Web sitesinin, blog/makale deneyiminin ve admin panelinin kullanıcı deneyimi akışlarını, sayfa yerleşimlerini (wireframe), masaüstü ve mobil uyumlu (responsive) arayüz tasarımlarını ve ortak tasarım sistemini (renk paleti, tipografi, bileşen standartları) Figma üzerinde hazırlar.
+- Zeynep Gülsoy (@gulsoyzeynep13-wq) — Frontend & UI Geliştiricisi (Blog, Görsel Bütünlük & Animasyon):
+  Baran Öztunç ile senkron şekilde referans site (`kapsul.org.tr`) görsel çizgisini ve geçiş hissini baz alarak doğrudan Next.js + Tailwind CSS üzerinde Blog & Makale sayfalarını, kurumsal sayfaların UI/UX, responsive ve animasyon cilasını geliştirir.
 
-- Baran Öztunç (@baran-oztunc) — Frontend Geliştiricisi (Web):
-  Zeynep Gülsoy tarafından hazırlanan onaylı tasarımları Next.js (App Router) + Tailwind CSS ile koda döker. Modern, hızlı, SEO dostu ve responsive web arayüzlerini, blog/makale sayfalarını ve admin panelini geliştirir; Backend API entegrasyonlarını yapar.
+- Baran Öztunç (@baran-oztunc) — Frontend Geliştiricisi (Admin Paneli, QR Check-in & API Entegrasyonu):
+  Referans tasarım çizgisi (`kapsul.org.tr`) ve mevcut `apps/web` temel arayüzü üzerinden Next.js (App Router) + Tailwind CSS ile kurumsal sayfaları, korumalı Admin Paneli'ni (`/admin`), Etkinlik Kayıt & Kamera QR Check-in ekranlarını geliştirir ve NestJS Backend API entegrasyonlarını tamamlar.
 
 - Medine Akıncı (@medineakinci1212-tech) — Backend & API Geliştiricisi:
   Hem Web Sitesi hem de Mobil Uygulama tarafından ortak kullanılacak NestJS REST API uç noktalarını, JWT kimlik doğrulama ve RBAC yetkilendirme sistemini, Blog CMS ve yönetim paneli servislerini geliştirir.

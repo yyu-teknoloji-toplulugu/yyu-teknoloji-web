@@ -8,3 +8,12 @@ export function formatEventDate(value: string): string {
     minute: "2-digit",
   });
 }
+
+export function formatShortDate(value: string): string {
+  return new Date(value).toLocaleDateString("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}

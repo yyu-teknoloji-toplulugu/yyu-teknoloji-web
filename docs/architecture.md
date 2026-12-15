@@ -6,6 +6,7 @@ Bu doküman, Van YYÜ Teknoloji Topluluğu Web Platformu (ve Mobil Uygulama ile 
 
 - **Frontend:** `Next.js` (App Router, TypeScript) + `Tailwind CSS`
   - Kurumsal tanıtım sayfaları, etkinlikler ve **Blog/Makale** sayfaları için sunucu taraflı render (SSR/SSG) ve dinamik SEO (`generateMetadata`, OpenGraph) sağlar.
+  - Arayüzler sıfırdan Figma üretimi beklenmeden **Design-in-Code** yaklaşımıyla (`kapsul.org.tr` görsel ve geçiş çizgisi referans alınarak) Frontend ekibi tarafından doğrudan senkron kodlanır.
 - **Backend API:** `NestJS` (TypeScript) + `Swagger (OpenAPI)` + `class-validator`
   - Web ve Mobil uygulamalar için tek ortak REST API (`/api/v1/*`) sunar.
   - Modüler mimari (`auth`, `blog`, `events`, `announcements`, `committees`, `applications`, `admin`), hazır Guard/Interceptor/Pipe yapıları ve otomatik Swagger dokümantasyonu sayesinde Contract-First geliştirmeyi hızlandırır.

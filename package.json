@@ -13,7 +13,9 @@
     "build:web": "npm run build --workspace=@yyu/web",
     "build:api": "npm run build --workspace=@yyu/api",
     "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "prisma:validate": "npm run prisma:validate --workspace=@yyu/api",
+    "prisma:generate": "npm run prisma:generate --workspace=@yyu/api"
   },
   "engines": {
     "node": ">=20.0.0"
