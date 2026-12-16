@@ -14,7 +14,9 @@ import {
   loginAdmin,
   loginDemoRole,
   logoutAdmin,
+  refreshAdminSession,
   restoreDemoSession,
+  restoreRealSession,
 } from "@/lib/api/auth";
 import type { AuthSession, LoginPayload, UserRole } from "@/types/admin";
 
@@ -26,8 +28,11 @@ interface AdminAuthContextValue {
   loginWithEmail: (payload: LoginPayload) => Promise<AuthSession>;
   loginDemo: (role: UserRole) => AuthSession;
   logout: () => Promise<void>;
+  refreshSession: () => Promise<AuthSession | null>;
   clearSessionExpired: () => void;
 }
+
+const REFRESH_LEAD_MS = 60 * 1000;
 
 const AdminAuthContext = createContext<AdminAuthContextValue | null>(null);
 
@@ -37,25 +42,67 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
-    const restored = restoreDemoSession();
-    setSession(restored.session);
-    setSessionExpired(restored.expired);
-    setIsReady(true);
+    let cancelled = false;
+
+    async function initializeAuth() {
+      const demoRestored = restoreDemoSession();
+      if (demoRestored.session) {
+        if (!cancelled) {
+          setSession(demoRestored.session);
+          setSessionExpired(false);
+          setIsReady(true);
+        }
+        return;
+      }
+
+      const realRestored = await restoreRealSession();
+      if (!cancelled) {
+        setSession(realRestored.session);
+        setSessionExpired(realRestored.expired || demoRestored.expired);
+        setIsReady(true);
+      }
+    }
+
+    void initializeAuth();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
     if (!session) return;
-    const remainingMs = session.expiresAt - Date.now();
-    if (remainingMs <= 0) {
-      setSession(null);
-      setSessionExpired(true);
-      return;
+
+    if (session.isDemo) {
+      const remainingMs = session.expiresAt - Date.now();
+      if (remainingMs <= 0) {
+        setSession(null);
+        setSessionExpired(true);
+        return;
+      }
+
+      const timer = window.setTimeout(() => {
+        setSession(null);
+        setSessionExpired(true);
+      }, remainingMs);
+
+      return () => window.clearTimeout(timer);
     }
 
-    const timer = window.setTimeout(() => {
-      setSession(null);
-      setSessionExpired(true);
-    }, remainingMs);
+    const refreshDelayMs = Math.max(
+      1000,
+      session.expiresAt - Date.now() - REFRESH_LEAD_MS,
+    );
+
+    const timer = window.setTimeout(async () => {
+      const refreshed = await refreshAdminSession();
+      if (refreshed) {
+        setSession(refreshed);
+        setSessionExpired(false);
+      } else {
+        setSession(null);
+        setSessionExpired(true);
+      }
+    }, refreshDelayMs);
 
     return () => window.clearTimeout(timer);
   }, [session]);
@@ -74,8 +121,21 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     return nextSession;
   }, []);
 
+  const refreshSession = useCallback(async () => {
+    if (!session || session.isDemo) return null;
+    const refreshed = await refreshAdminSession();
+    if (refreshed) {
+      setSession(refreshed);
+      setSessionExpired(false);
+      return refreshed;
+    }
+    setSession(null);
+    setSessionExpired(true);
+    return null;
+  }, [session]);
+
   const logout = useCallback(async () => {
-    const isDemo = session?.isDemo ?? true;
+    const isDemo = session?.isDemo ?? false;
     await logoutAdmin(isDemo, session?.accessToken);
     setSession(null);
     setSessionExpired(false);
@@ -94,6 +154,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       loginWithEmail,
       loginDemo,
       logout,
+      refreshSession,
       clearSessionExpired,
     }),
     [
@@ -103,6 +164,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       loginWithEmail,
       loginDemo,
       logout,
+      refreshSession,
       clearSessionExpired,
     ],
   );

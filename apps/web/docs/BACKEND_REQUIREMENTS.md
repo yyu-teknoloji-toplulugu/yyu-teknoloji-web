@@ -12,3 +12,11 @@
    - Duyuru oluşturma (`POST`) ve silme (`DELETE`) mevcuttur; düzenleme veya sabitleme (`isPinned`) güncellemesi için `PATCH` uç noktası bulunmamaktadır.
 5. **HttpOnly Cookie Oturumu & Tarihsel Başvuru Analitiği:**
    - Web panelinde sayfa yenilemelerinde oturumun güvenli biçimde korunması için HttpOnly cookie tabanlı oturum veya sunucu-yönetimli BFF oturumu; `ApplicationAnalyticsChart` için ise tarihsel `createdAt` gruplama uç noktası önerilir.
+
+
+---
+
+## Faz 10.2 Güncelleme Notları
+- **5. madde (HttpOnly Cookie Oturumu):** Frontend tarafında Next.js BFF Route Handler'ları (`/api/admin/auth/*`) ile `HttpOnly` refresh token çerezi olarak çözüldü. Tarihsel başvuru analitiği uç noktası backend tarafında hâlâ beklenmektedir.
+- **Ek Backend Notu (`applications` & `audit-logs`):** `PaginationQueryDto` üzerinde `search` parametresi kabul edilmesine rağmen `listApplications` ve `listAuditLogs` servisleri sunucu taraflı arama/tarih/kategori filtrelemesi uygulamamaktadır; bu nedenle arama/filtreleme yalnızca mevcut sayfa içinde istemci tarafında çalışmaktadır.
+- **Başvuru Onayı:** `PATCH /admin/applications/:id` yalnızca `Application.status` ve `reviewNote` alanlarını günceller; otomatik `User` / üyelik hesabı oluşturmaz.

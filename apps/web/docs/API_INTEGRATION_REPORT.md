@@ -60,3 +60,17 @@ npm run dev --workspace=@yyu/web
 
 - **Demo Modu:** Yalnızca `NODE_ENV !== "production"` iken `/admin/login` içindeki `Geliştirici Araçları` bölümünden açılır; gerçek API ile karıştırılmaz.
 - **Gerçek API Modu:** `/admin/login` formundan backend'deki geçerli kullanıcı e-posta/parolası ile giriş yapılır (`NEXT_PUBLIC_API_URL` üzerinden `POST /auth/login`).
+
+
+---
+
+## 4. Faz 10.2 Güncellemesi — Gerçek Oturum, BFF & Veritabanı Entegrasyonu (16 Aralık 2026)
+
+### Next.js BFF `HttpOnly` Çerez Oturumu
+- `apps/web/src/app/api/admin/auth/{login,session,refresh,logout}/route.ts` ve `apps/web/src/lib/server/admin-bff-auth.ts` eklendi.
+- `refreshToken` artık tarayıcı JavaScript'ine veya `localStorage`'a yazılmaz; sunucu tarafında `HttpOnly`, `SameSite=Lax`, `Path=/api/admin/auth` (`yyu_admin_rt`) çerezinde tutulur.
+- `AdminAuthProvider` açılışta (F5 yenileme dahil) `/api/admin/auth/session` üzerinden oturumu geri yükler ve `accessToken` süresi dolmadan ~60 sn önce tekil kilitli (`inFlightRefreshPromise`) `/api/admin/auth/refresh` çağrısı yapar.
+
+### Canlı Veri Kaynağı ve Veritabanı Doğrulaması (`yyu_admin_local_dev`)
+- **Admin Modülleri (`REAL_API`):** Auth, Dashboard, Blog CMS (liste/oluşturma/güncelleme/silme), Etkinlikler (liste/oluşturma/güncelleme/silme), Duyurular (liste/oluşturma/silme), Başvurular (liste/inceleme), Denetim Kayıtları (salt okunur liste) gerçek NestJS API ve PostgreSQL 19 ile doğrulandı.
+- **Halka Açık Web Modülleri (`DEVELOPMENT_MOCK`):** `src/lib/api/blog.ts` (Issue #11 — Zeynep), `src/lib/api/events.ts` ve `src/lib/api/community.ts` şu anda `src/mocks/*` kullanmaktadır; bu nedenle admin panelinden oluşturulan yeni kayıtlar backend public API'ye düşse bile public web arayüzü henüz mock veriden okumaya devam etmektedir.

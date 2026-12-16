@@ -391,7 +391,7 @@ export function BlogEditor({ mode, initialPost }: BlogEditorProps) {
               <p>
                 Yazar:{" "}
                 <span className="font-medium text-[#F5F9FF]">
-                  {currentPost?.author.fullName ?? session?.user.fullName}
+                  {currentPost?.author?.fullName ?? session?.user?.fullName ?? "Yazar"}
                 </span>
               </p>
               {currentPost?.updatedAt ? (

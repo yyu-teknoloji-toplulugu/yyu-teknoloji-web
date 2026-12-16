@@ -17,3 +17,16 @@ Frontend izinleri [permissions.ts](file:///c:/Users/baran/Projeler/yyu-teknoloji
 | `applications:view` | Evet | Evet | Hayır | Evet | Hayır |
 | `applications:review` | Evet | Evet | Hayır | Hayır | Hayır |
 | `audit_logs:view` | Evet | Evet | Hayır | Hayır | Hayır |
+
+
+---
+
+## Faz 10.2 Canlı API Rol Doğrulaması (`yyu_admin_local_dev`)
+
+| Rol (Seed Hesabı) | Dashboard | Blog CMS | Etkinlikler | Duyurular | Başvurular | Denetim Kayıtları |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `SUPER_ADMIN` | `200` | `200` | `200` | `200` | `200` | `200` |
+| `BOARD_MEMBER` | `200` | `200` | `200` | `200` | `200` | `200` |
+| `EDITOR` | `200` | `200` | `403` | `403` | `403` | `403` |
+| `COMMITTEE_LEAD` | `200` | `403` | `200` | `200` | `200` | `403` |
+| `MEMBER` | `403` | `403` | `403` | `403` | `403` | `403` |

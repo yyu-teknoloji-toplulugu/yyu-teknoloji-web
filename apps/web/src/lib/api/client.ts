@@ -39,7 +39,7 @@ function normalizeHttpErrorMessage(
     case 400:
       return safeBackend ?? "Geçersiz istek. Lütfen girdiğiniz bilgileri kontrol edin.";
     case 401:
-      return "Oturum süreniz doldu veya kimlik doğrulaması gerekiyor.";
+      return safeBackend ?? "Oturum süreniz doldu veya kimlik doğrulaması gerekiyor.";
     case 403:
       return safeBackend ?? "Bu işlem için yetkiniz bulunmuyor.";
     case 404:

@@ -153,10 +153,10 @@ export function BlogDataTable({
                           aria-hidden="true"
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1B2B43] bg-[#081321] font-mono text-[11px] font-semibold text-[#2DD4BF]"
                         >
-                          {getInitials(post.author.fullName)}
+                          {getInitials(post.author?.fullName ?? "Yazar")}
                         </span>
                         <span className="max-w-[140px] truncate text-xs text-[#F5F9FF]">
-                          {post.author.fullName}
+                          {post.author?.fullName ?? "Yazar"}
                         </span>
                       </div>
                     </td>
@@ -245,7 +245,7 @@ export function BlogDataTable({
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#A8B8CD]">
-                <span>{post.author.fullName}</span>
+                <span>{post.author?.fullName ?? "Yazar"}</span>
                 <span>·</span>
                 <span>{post.category?.name ?? "Kategorisiz"}</span>
                 <span>·</span>
