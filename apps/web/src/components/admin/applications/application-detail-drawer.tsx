@@ -65,13 +65,15 @@ export function ApplicationDetailDrawer({
   );
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
+  const applicationId = application?.id ?? null;
+
   useEffect(() => {
-    if (!application) return;
+    if (!applicationId) return;
     setReviewNote("");
     setNoteError(null);
     setConfirmMode(null);
     closeButtonRef.current?.focus();
-  }, [application?.id]);
+  }, [applicationId]);
 
   useEffect(() => {
     if (!application) return;

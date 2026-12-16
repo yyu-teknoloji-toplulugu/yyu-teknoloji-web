@@ -97,9 +97,9 @@ const NAV_GROUPS: NavGroup[] = [
       {
         id: "audit-logs",
         label: "Denetim Kayıtları",
+        href: "/admin/audit-logs",
         permission: "audit_logs:view",
         icon: HistoryIcon,
-        badge: "Yakında",
       },
     ],
   },
@@ -228,7 +228,9 @@ export function AdminSidebar({
                       ? pathname?.startsWith("/admin/announcements")
                       : item.href === "/admin/applications"
                         ? pathname?.startsWith("/admin/applications")
-                        : pathname === item.href
+                        : item.href === "/admin/audit-logs"
+                          ? pathname?.startsWith("/admin/audit-logs")
+                          : pathname === item.href
                 : false;
 
               if (item.href) {

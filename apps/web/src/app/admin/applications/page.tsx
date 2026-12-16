@@ -146,7 +146,7 @@ export default function AdminApplicationsPage() {
     setFeedback(null);
 
     try {
-      const updated = await reviewAdminApplication({
+      await reviewAdminApplication({
         id: applicationId,
         role: session.user.role,
         isDemo: session.isDemo,
@@ -165,15 +165,7 @@ export default function AdminApplicationsPage() {
             : "Başvuru reddedildi.",
       });
 
-      setSelectedApplication((prev) =>
-        prev && prev.id === applicationId
-          ? {
-              ...prev,
-              status: updated.status,
-              reviewNote: updated.reviewNote,
-            }
-          : prev,
-      );
+      setSelectedApplication(null);
 
       await fetchApplications();
     } catch (err) {

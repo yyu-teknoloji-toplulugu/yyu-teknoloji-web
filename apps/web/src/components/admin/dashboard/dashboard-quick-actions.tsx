@@ -57,7 +57,8 @@ const QUICK_ACTIONS: QuickActionDef[] = [
   {
     id: "view-audit-logs",
     label: "Denetim Kayıtlarını Görüntüle",
-    description: "Detaylı denetim arşivi bir sonraki fazda eklenecek",
+    description: "Salt okunur yönetici işlem geçmişini incele",
+    href: "/admin/audit-logs",
     permission: "audit_logs:view",
     icon: HistoryIcon,
   },
