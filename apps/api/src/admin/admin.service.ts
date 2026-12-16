@@ -6,6 +6,11 @@ import {
 import { ApplicationStatus, BlogPostStatus, Role } from "@prisma/client";
 import { AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { PaginationQueryDto } from "../common/dto/pagination-query.dto";
+import {
+  maskEmail,
+  maskPhone,
+  maskStudentNumber,
+} from "../common/utils/mask.util";
 import { calculateReadingTime, slugifyTr } from "../common/utils/slug.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateAnnouncementDto } from "./dto/admin-announcement.dto";
@@ -289,7 +294,10 @@ export class AdminService {
     return updated;
   }
 
-  async getDashboardSummary() {
+  async getDashboardSummary(actor: AuthenticatedUser) {
+    const canViewAuditLogs =
+      actor.role === Role.SUPER_ADMIN || actor.role === Role.BOARD_MEMBER;
+
     const [
       totalEvents,
       upcomingEvents,
@@ -309,18 +317,20 @@ export class AdminService {
       this.prisma.blogPost.count({ where: { status: BlogPostStatus.PUBLISHED } }),
       this.prisma.announcement.count(),
       this.prisma.user.count({ where: { isActive: true } }),
-      this.prisma.auditLog.findMany({
-        take: 5,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          action: true,
-          entityType: true,
-          entityId: true,
-          createdAt: true,
-          actor: { select: { id: true, fullName: true, role: true } },
-        },
-      }),
+      canViewAuditLogs
+        ? this.prisma.auditLog.findMany({
+            take: 5,
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              action: true,
+              entityType: true,
+              entityId: true,
+              createdAt: true,
+              actor: { select: { id: true, fullName: true, role: true } },
+            },
+          })
+        : Promise.resolve([]),
     ]);
 
     return {
@@ -502,10 +512,14 @@ export class AdminService {
     return announcement;
   }
 
-  async listApplications(query: PaginationQueryDto) {
+  async listApplications(actor: AuthenticatedUser, query: PaginationQueryDto) {
     const skip = (query.page - 1) * query.limit;
+    const isCommitteeLead = actor.role === Role.COMMITTEE_LEAD;
+    const where = isCommitteeLead ? { committee: { leadId: actor.id } } : {};
+
     const [items, total] = await Promise.all([
       this.prisma.application.findMany({
+        where,
         skip,
         take: query.limit,
         orderBy: { createdAt: "desc" },
@@ -514,6 +528,8 @@ export class AdminService {
           type: true,
           fullName: true,
           email: true,
+          phone: true,
+          studentNumber: true,
           department: true,
           grade: true,
           motivation: true,
@@ -523,11 +539,20 @@ export class AdminService {
           committee: { select: { id: true, name: true } },
         },
       }),
-      this.prisma.application.count(),
+      this.prisma.application.count({ where }),
     ]);
 
+    const data = isCommitteeLead
+      ? items.map((item) => ({
+          ...item,
+          email: maskEmail(item.email),
+          phone: maskPhone(item.phone),
+          studentNumber: maskStudentNumber(item.studentNumber),
+        }))
+      : items;
+
     return {
-      data: items,
+      data,
       meta: {
         page: query.page,
         limit: query.limit,

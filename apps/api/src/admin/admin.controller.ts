@@ -38,9 +38,9 @@ export class AdminController {
 
   @Get("dashboard")
   @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.EDITOR, Role.COMMITTEE_LEAD)
-  @ApiOperation({ summary: "Admin paneli özet sayıları ve son denetim kayıtları" })
-  getDashboard() {
-    return this.adminService.getDashboardSummary();
+  @ApiOperation({ summary: "Admin paneli özet sayıları ve rol bazlı denetim kayıtları" })
+  getDashboard(@CurrentUser() user: AuthenticatedUser) {
+    return this.adminService.getDashboardSummary(user);
   }
 
   @Get("blog/posts")
@@ -173,9 +173,12 @@ export class AdminController {
 
   @Get("applications")
   @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.COMMITTEE_LEAD)
-  @ApiOperation({ summary: "Üyelik ve komite başvurularını listele" })
-  listApplications(@Query() query: PaginationQueryDto) {
-    return this.adminService.listApplications(query);
+  @ApiOperation({ summary: "Üyelik ve komite başvurularını listele (KVKK rol kapsamlı)" })
+  listApplications(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.adminService.listApplications(user, query);
   }
 
   @Patch("applications/:id")
