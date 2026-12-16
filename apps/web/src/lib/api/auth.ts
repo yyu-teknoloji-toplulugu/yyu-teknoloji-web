@@ -1,3 +1,6 @@
+import { clearDemoAnnouncementsStore } from "@/lib/api/admin-announcements";
+import { clearDemoApplicationsStore } from "@/lib/api/admin-applications";
+import { clearDemoEventsStore } from "@/lib/api/admin-events";
 import { clearDemoBlogStore } from "@/lib/api/blog-admin";
 import { apiRequest } from "@/lib/api/client";
 import { mockDemoUsers } from "@/mocks/admin";
@@ -138,6 +141,9 @@ export async function logoutAdmin(
       // sessizce geç
     }
     clearDemoBlogStore();
+    clearDemoEventsStore();
+    clearDemoAnnouncementsStore();
+    clearDemoApplicationsStore();
   }
 
   if (!isDemo && accessToken) {

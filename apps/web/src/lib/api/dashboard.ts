@@ -1,15 +1,12 @@
 import { hasPermission } from "@/lib/admin/permissions";
 import { IS_DEMO_AUTH_ENABLED } from "@/lib/api/auth";
+import { getDemoApplicationsSnapshotForDashboard } from "@/lib/api/admin-applications";
+import { getDemoEventsSnapshotForDashboard } from "@/lib/api/admin-events";
 import { getDemoBlogSnapshotForDashboard } from "@/lib/api/blog-admin";
 import { apiRequest } from "@/lib/api/client";
-import { getEvents } from "@/lib/api/events";
-import {
-  mockAdminApplications,
-  mockAuditLogs,
-} from "@/mocks/admin";
+import { mockAuditLogs } from "@/mocks/admin";
 import { mockApplicationAnalyticsSeries } from "@/mocks/dashboard";
 import type {
-  AdminApplicationItem,
   AdminBlogPostSummary,
   AuditLogItem,
   BlogPostStatus,
@@ -370,18 +367,26 @@ export async function getDashboardData(params: {
 
   if (canEvents) {
     try {
-      const events = await getEvents({ status: "UPCOMING" });
+      const events = getDemoEventsSnapshotForDashboard();
       const sortedUpcoming = events
-        .filter((event) => event.status !== "CANCELLED")
+        .filter((event) => event.status === "UPCOMING")
         .sort(
           (a, b) =>
             new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
         )
-        .slice(0, 5);
+        .slice(0, 5)
+        .map((ev) => ({
+          ...ev,
+          summary: "",
+          coverImageUrl: null,
+          committee: ev.committee
+            ? { ...ev.committee, slug: ev.committee.id }
+            : null,
+        }));
 
       upcomingEventsSection = {
         data: sortedUpcoming,
-        source: "DERIVED_AUTHORIZED_DATA",
+        source: "DEVELOPMENT_MOCK",
         error: null,
       };
     } catch {
@@ -420,22 +425,26 @@ export async function getDashboardData(params: {
         }
       : unavailableSection();
 
+  const demoApps = canApplications
+    ? getDemoApplicationsSnapshotForDashboard()
+    : [];
+
   const recentApplicationsList: RecentApplicationSummary[] = canApplications
-    ? mockAdminApplications
+    ? demoApps
         .slice()
         .sort(
           (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         )
         .slice(0, 5)
-        .map((app: AdminApplicationItem) => ({
+        .map((app) => ({
           id: app.id,
           type: app.type,
           status: app.status,
           fullName: app.fullName,
           department: app.department,
           grade: app.grade,
-          committeeName: app.committeeName,
+          committeeName: app.committee?.name ?? null,
           createdAt: app.createdAt,
         }))
     : [];
@@ -489,7 +498,7 @@ export async function getDashboardData(params: {
           ? upcomingEventsSection.data.length
           : null,
       pendingApplicationsCount: canApplications
-        ? mockAdminApplications.filter((app) => app.status === "PENDING").length
+        ? demoApps.filter((app) => app.status === "PENDING").length
         : null,
       draftOrReviewPostsCount: canBlog
         ? authorizedPosts.filter((post) => post.status !== "PUBLISHED").length

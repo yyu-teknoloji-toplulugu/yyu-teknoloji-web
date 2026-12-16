@@ -35,6 +35,12 @@ const VERIFIED_ACTION_MAP: Record<string, ActionConfig> = {
     icon: CheckCircleIcon,
     toneClass: "border-[#22C55E]/30 bg-[#22C55E]/10 text-[#22C55E]",
   },
+  APPLICATION_REVIEW: {
+    label: "bir başvuruyu değerlendirdi.",
+    resourceLabel: "Başvuru",
+    icon: CheckCircleIcon,
+    toneClass: "border-[#2DD4BF]/30 bg-[#2DD4BF]/10 text-[#2DD4BF]",
+  },
   APPLICATION_APPROVE: {
     label: "bir başvuruyu onayladı.",
     resourceLabel: "Başvuru",

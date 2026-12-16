@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarDaysIcon, MapPinIcon } from "@/components/admin/admin-icons";
 import {
   AdminStatusBadge,
@@ -70,6 +71,14 @@ export function UpcomingEventsWidget({
       emptyTitle="Yaklaşan etkinlik bulunmuyor"
       emptyDescription="Şu anda planlanmış yaklaşan etkinlik kaydı yok."
       onRetry={onRetry}
+      headerAction={
+        <Link
+          href="/admin/events"
+          className="text-xs font-medium text-[#2DD4BF] transition-colors duration-150 hover:text-[#22D3EE]"
+        >
+          Tümünü Yönet →
+        </Link>
+      }
     >
       <ul className="divide-y divide-[#1B2B43]/80">
         {events.map((event) => {

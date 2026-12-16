@@ -50,9 +50,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
   COMMITTEE_LEAD: [
     "admin:access",
     "events:manage",
-    "events:delete",
     "announcements:create",
-    "announcements:delete",
     "applications:view",
   ],
   MEMBER: [],

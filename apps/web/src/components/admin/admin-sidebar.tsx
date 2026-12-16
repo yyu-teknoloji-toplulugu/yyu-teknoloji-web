@@ -63,17 +63,17 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         id: "events",
-        label: "Etkinlikler",
+        label: "Etkinlik Yönetimi",
+        href: "/admin/events",
         permission: "events:manage",
         icon: CalendarDaysIcon,
-        badge: "Yakında",
       },
       {
         id: "announcements",
-        label: "Duyurular",
+        label: "Duyuru Yönetimi",
+        href: "/admin/announcements",
         permission: "announcements:create",
         icon: MegaphoneIcon,
-        badge: "Yakında",
       },
     ],
   },
@@ -84,9 +84,9 @@ const NAV_GROUPS: NavGroup[] = [
       {
         id: "applications",
         label: "Başvurular",
+        href: "/admin/applications",
         permission: "applications:view",
         icon: ClipboardListIcon,
-        badge: "Yakında",
       },
     ],
   },
@@ -222,7 +222,13 @@ export function AdminSidebar({
               const isActive = item.href
                 ? item.href === "/admin/blog"
                   ? pathname?.startsWith("/admin/blog")
-                  : pathname === item.href
+                  : item.href === "/admin/events"
+                    ? pathname?.startsWith("/admin/events")
+                    : item.href === "/admin/announcements"
+                      ? pathname?.startsWith("/admin/announcements")
+                      : item.href === "/admin/applications"
+                        ? pathname?.startsWith("/admin/applications")
+                        : pathname === item.href
                 : false;
 
               if (item.href) {

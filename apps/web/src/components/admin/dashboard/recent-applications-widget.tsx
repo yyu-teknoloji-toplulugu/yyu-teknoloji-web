@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ClipboardListIcon } from "@/components/admin/admin-icons";
 import {
   AdminStatusBadge,
@@ -65,6 +66,14 @@ export function RecentApplicationsWidget({
       emptyTitle="Henüz başvuru bulunmuyor"
       emptyDescription="Görüntülenecek yeni üyelik veya komite başvurusu yok."
       onRetry={onRetry}
+      headerAction={
+        <Link
+          href="/admin/applications"
+          className="text-xs font-medium text-[#2DD4BF] transition-colors duration-150 hover:text-[#22D3EE]"
+        >
+          Tümünü Gör →
+        </Link>
+      }
     >
       <ul className="divide-y divide-[#1B2B43]/80">
         {applications.map((application) => {
