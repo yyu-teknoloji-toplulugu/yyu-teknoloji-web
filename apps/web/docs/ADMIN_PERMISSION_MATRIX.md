@@ -1,6 +1,6 @@
 # Admin Paneli RBAC Yetki Matrisi
 
-Frontend izinleri [permissions.ts](file:///c:/Users/baran/Projeler/yyu-teknoloji-web/apps/web/src/lib/admin/permissions.ts) dosyasında merkezileştirilmiştir ve varsayılan reddetme (*deny-by-default*) ilkesini uygular.
+Frontend izinleri [permissions.ts](../src/lib/admin/permissions.ts) dosyasında merkezileştirilmiştir ve varsayılan reddetme (*deny-by-default*) ilkesini uygular.
 
 | Yetki Anahtarı | `SUPER_ADMIN` | `BOARD_MEMBER` | `EDITOR` | `COMMITTEE_LEAD` | `MEMBER` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -30,3 +30,10 @@ Frontend izinleri [permissions.ts](file:///c:/Users/baran/Projeler/yyu-teknoloji
 | `EDITOR` | `200` | `200` | `403` | `403` | `403` | `403` |
 | `COMMITTEE_LEAD` | `200` | `403` | `200` | `200` | `200` | `403` |
 | `MEMBER` | `403` | `403` | `403` | `403` | `403` | `403` |
+
+
+---
+
+## Faz 11 (`2f5a93b`) Güvenlik Kapsamı Güncellemesi
+- `Dashboard` (`GET /admin/dashboard`): `recentAuditLogs` verisi backend tarafında yalnızca `SUPER_ADMIN` ve `BOARD_MEMBER` rollerine döndürülür (`EDITOR` ve `COMMITTEE_LEAD` için boş dizi `[]`).
+- `Applications` (`GET /admin/applications`): `COMMITTEE_LEAD` yalnızca lideri olduğu komite başvurularını görür; `email`, `phone` ve `studentNumber` alanları KVKK gereği backend'de maskelenir.

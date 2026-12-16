@@ -20,3 +20,11 @@
 - **5. madde (HttpOnly Cookie Oturumu):** Frontend tarafında Next.js BFF Route Handler'ları (`/api/admin/auth/*`) ile `HttpOnly` refresh token çerezi olarak çözüldü. Tarihsel başvuru analitiği uç noktası backend tarafında hâlâ beklenmektedir.
 - **Ek Backend Notu (`applications` & `audit-logs`):** `PaginationQueryDto` üzerinde `search` parametresi kabul edilmesine rağmen `listApplications` ve `listAuditLogs` servisleri sunucu taraflı arama/tarih/kategori filtrelemesi uygulamamaktadır; bu nedenle arama/filtreleme yalnızca mevcut sayfa içinde istemci tarafında çalışmaktadır.
 - **Başvuru Onayı:** `PATCH /admin/applications/:id` yalnızca `Application.status` ve `reviewNote` alanlarını günceller; otomatik `User` / üyelik hesabı oluşturmaz.
+
+
+---
+
+## Faz 11 Güncellemesi (`2f5a93b` Sonrası Durum)
+- **2. madde (`GET /admin/dashboard` audit log kapsamı):** **`RESOLVED`** — Backend `2f5a93b` ile `recentAuditLogs` artık yalnızca `SUPER_ADMIN` ve `BOARD_MEMBER` rollerine döndürülmektedir.
+- **KVKK Başvuru Maskelemesi (`COMMITTEE_LEAD`):** **`RESOLVED`** — `2f5a93b` ile komite liderlerine `maskEmail`, `maskPhone`, `maskStudentNumber` uygulanmaktadır.
+- **Kalan Açık Maddeler:** `GET /admin/blog/posts/:id`, `PATCH /admin/announcements/:id`, `applications`/`audit-logs` sunucu taraflı arama/filtreleme ve tarihsel başvuru analitiği uç noktası.

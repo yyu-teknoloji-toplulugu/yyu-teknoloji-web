@@ -15,7 +15,7 @@ Bu rehber, **Next.js (Frontend)**, **NestJS (Backend API)** ve **PostgreSQL + Pr
 | **npm** | Workspace desteği | Kurulu (`10.9.9`) | PowerShell'de `npm.cmd` kullanın |
 | **Git** | Sürüm kontrolü | Kurulu (`2.56.1.windows.2`) | Hazır |
 | **Docker Desktop** | `postgres:16-alpine` (Önerilen) | Kurulu değil | Seçenek A için kurulmalı |
-| **PostgreSQL (Yerel)** | PostgreSQL 16+ (`psql`, `pg_isready`) | Kurulu (`PostgreSQL 19`) — `C:\Users\baran\pgdata-yyu-dev` | `yyu_admin_local_dev` izole veritabanı aktif |
+| **PostgreSQL (Yerel)** | PostgreSQL 16+ (`psql`, `pg_isready`) | Kurulu (PostgreSQL 19) — `%USERPROFILE%\pgdata-yyu-dev` | `yyu_admin_local_dev` izole veritabanı aktif |
 
 ---
 
@@ -88,7 +88,7 @@ Ardından `.env` dosyasını açıp yalnızca **kendi yerel geliştirme değerle
 
 ## 4. Bağımlılıklar, Prisma Migration ve Seed İşlemleri
 
-Veritabanınız çalışır duruma geldikten ve `.env` dosyasını oluşturduktan sonra kök dizinde (`c:\Users\baran\Projeler\yyu-teknoloji-web`) sırasıyla şu komutları çalıştırın:
+Veritabanınız çalışır duruma geldikten ve `.env` dosyasını oluşturduktan sonra proje kök dizininde sırasıyla şu komutları çalıştırın:
 
 ```powershell
 # 1. Monorepo bağımlılıklarını yükleyin (@yyu/api ve @yyu/web)

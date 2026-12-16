@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -40,14 +41,16 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionEpochRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
+    const epoch = sessionEpochRef.current;
 
     async function initializeAuth() {
       const demoRestored = restoreDemoSession();
       if (demoRestored.session) {
-        if (!cancelled) {
+        if (!cancelled && sessionEpochRef.current === epoch) {
           setSession(demoRestored.session);
           setSessionExpired(false);
           setIsReady(true);
@@ -56,7 +59,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       }
 
       const realRestored = await restoreRealSession();
-      if (!cancelled) {
+      if (!cancelled && sessionEpochRef.current === epoch) {
         setSession(realRestored.session);
         setSessionExpired(realRestored.expired || demoRestored.expired);
         setIsReady(true);
@@ -93,8 +96,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       session.expiresAt - Date.now() - REFRESH_LEAD_MS,
     );
 
+    const epoch = sessionEpochRef.current;
     const timer = window.setTimeout(async () => {
       const refreshed = await refreshAdminSession();
+      if (sessionEpochRef.current !== epoch) return;
       if (refreshed) {
         setSession(refreshed);
         setSessionExpired(false);
@@ -108,6 +113,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const loginWithEmail = useCallback(async (payload: LoginPayload) => {
+    sessionEpochRef.current += 1;
     const nextSession = await loginAdmin(payload);
     setSession(nextSession);
     setSessionExpired(false);
@@ -115,6 +121,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginDemo = useCallback((role: UserRole) => {
+    sessionEpochRef.current += 1;
     const nextSession = loginDemoRole(role);
     setSession(nextSession);
     setSessionExpired(false);
@@ -123,7 +130,9 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     if (!session || session.isDemo) return null;
+    const epoch = sessionEpochRef.current;
     const refreshed = await refreshAdminSession();
+    if (sessionEpochRef.current !== epoch) return null;
     if (refreshed) {
       setSession(refreshed);
       setSessionExpired(false);
@@ -135,6 +144,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const logout = useCallback(async () => {
+    sessionEpochRef.current += 1;
     const isDemo = session?.isDemo ?? false;
     await logoutAdmin(isDemo, session?.accessToken);
     setSession(null);

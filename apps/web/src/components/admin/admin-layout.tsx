@@ -27,6 +27,24 @@ export function AdminLayout({ breadcrumbs, children }: AdminLayoutProps) {
     }
   }, [isReady, session, router]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [mobileOpen]);
+
   if (!isReady || !session) {
     return (
       <div className="flex min-h-screen bg-[#050A13] p-6">
@@ -75,7 +93,7 @@ export function AdminLayout({ breadcrumbs, children }: AdminLayoutProps) {
           onLogout={handleLogout}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl space-y-6">{children}</div>
         </main>
       </div>

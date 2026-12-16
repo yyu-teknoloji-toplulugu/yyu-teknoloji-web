@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog";
 import { useAdminAuth } from "@/components/admin/admin-auth-provider";
 import { hasPermission } from "@/lib/admin/permissions";
@@ -76,9 +82,11 @@ export function BlogEditor({ mode, initialPost }: BlogEditorProps) {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isDirty]);
 
+  const deferredContentMd = useDeferredValue(contentMd);
+
   const readingStats = useMemo(
-    () => calculateBlogReadingStats(contentMd),
-    [contentMd],
+    () => calculateBlogReadingStats(deferredContentMd),
+    [deferredContentMd],
   );
 
   const previewSlug = useMemo(() => {

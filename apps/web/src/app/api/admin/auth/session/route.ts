@@ -5,6 +5,7 @@ import {
   forwardBackendAuthRequest,
   readRefreshTokenCookie,
   setRefreshTokenCookie,
+  withNoStoreHeaders,
   type BackendAuthPayload,
   type BffSessionResponseData,
 } from "@/lib/server/admin-bff-auth";
@@ -13,10 +14,12 @@ import type { AuthUser } from "@/types/admin";
 export async function GET() {
   const refreshToken = await readRefreshTokenCookie();
   if (!refreshToken) {
-    return NextResponse.json<{ success: true; data: BffSessionResponseData }>({
-      success: true,
-      data: { authenticated: false },
-    });
+    return withNoStoreHeaders(
+      NextResponse.json<{ success: true; data: BffSessionResponseData }>({
+        success: true,
+        data: { authenticated: false },
+      }),
+    );
   }
 
   const refreshed = await forwardBackendAuthRequest<BackendAuthPayload>(
@@ -83,5 +86,5 @@ export async function GET() {
     setRefreshTokenCookie(response, refreshed.data.refreshToken);
   }
 
-  return response;
+  return withNoStoreHeaders(response);
 }

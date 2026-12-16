@@ -5,10 +5,15 @@ import {
   forwardBackendAuthRequest,
   readRefreshTokenCookie,
   setRefreshTokenCookie,
+  verifySameOriginRequest,
+  withNoStoreHeaders,
   type BackendAuthPayload,
 } from "@/lib/server/admin-bff-auth";
 
-export async function POST() {
+export async function POST(request: Request) {
+  const originError = verifySameOriginRequest(request);
+  if (originError) return originError;
+
   const refreshToken = await readRefreshTokenCookie();
   if (!refreshToken) {
     const res = NextResponse.json(
@@ -16,7 +21,7 @@ export async function POST() {
       { status: 401 },
     );
     clearRefreshTokenCookie(res);
-    return res;
+    return withNoStoreHeaders(res);
   }
 
   const result = await forwardBackendAuthRequest<BackendAuthPayload>(
@@ -54,5 +59,5 @@ export async function POST() {
     setRefreshTokenCookie(response, result.data.refreshToken);
   }
 
-  return response;
+  return withNoStoreHeaders(response);
 }

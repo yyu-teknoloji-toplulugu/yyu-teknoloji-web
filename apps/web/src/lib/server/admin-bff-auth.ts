@@ -75,6 +75,57 @@ export async function readRefreshTokenCookie(): Promise<string | null> {
   return cookieStore.get(ADMIN_REFRESH_COOKIE_NAME)?.value ?? null;
 }
 
+export function withNoStoreHeaders(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate, private",
+  );
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
+}
+
+export function verifySameOriginRequest(request: Request): NextResponse | null {
+  const secFetchSite = request.headers.get("sec-fetch-site");
+  if (secFetchSite && secFetchSite === "cross-site") {
+    return withNoStoreHeaders(
+      NextResponse.json(
+        { success: false, message: "Güvenilmeyen kaynak isteği reddedildi." },
+        { status: 403 },
+      ),
+    );
+  }
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    const requestHost =
+      request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+    try {
+      const originHost = new URL(origin).host;
+      if (requestHost && originHost !== requestHost) {
+        return withNoStoreHeaders(
+          NextResponse.json(
+            {
+              success: false,
+              message: "Güvenilmeyen kaynak isteği reddedildi.",
+            },
+            { status: 403 },
+          ),
+        );
+      }
+    } catch {
+      return withNoStoreHeaders(
+        NextResponse.json(
+          { success: false, message: "Geçersiz kaynak başlığı." },
+          { status: 403 },
+        ),
+      );
+    }
+  }
+
+  return null;
+}
+
 export async function forwardBackendAuthRequest<T>(
   path: string,
   options: {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 
 function isSafeHttpUrl(rawUrl: string): boolean {
   try {
@@ -109,7 +109,11 @@ function renderInlineTokens(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
-export function MarkdownPreview({ content }: { content: string }) {
+export const MarkdownPreview = memo(function MarkdownPreview({
+  content,
+}: {
+  content: string;
+}) {
   const trimmed = content.trim();
   if (!trimmed) {
     return (
@@ -287,4 +291,4 @@ export function MarkdownPreview({ content }: { content: string }) {
   }
 
   return <div className="min-w-0 break-words">{blocks}</div>;
-}
+});

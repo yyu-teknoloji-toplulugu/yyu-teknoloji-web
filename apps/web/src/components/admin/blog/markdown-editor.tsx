@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { cn } from "@/lib/cn";
 import { MarkdownPreview } from "./markdown-preview";
 import { MarkdownToolbar, type MarkdownActionType } from "./markdown-toolbar";
@@ -19,6 +25,7 @@ export function MarkdownEditor({
   onShortcutSave,
 }: MarkdownEditorProps) {
   const [mode, setMode] = useState<EditorViewMode>("write");
+  const deferredPreviewValue = useDeferredValue(value);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const applyFormat = useCallback(
@@ -245,7 +252,7 @@ export function MarkdownEditor({
 
         {mode !== "write" ? (
           <div className="min-h-[420px] min-w-0 overflow-y-auto bg-[#0D192B] p-5">
-            <MarkdownPreview content={value} />
+            <MarkdownPreview content={deferredPreviewValue} />
           </div>
         ) : null}
       </div>

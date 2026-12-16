@@ -3,10 +3,14 @@ import {
   decodeJwtExpiryMs,
   forwardBackendAuthRequest,
   setRefreshTokenCookie,
+  verifySameOriginRequest,
+  withNoStoreHeaders,
   type BackendAuthPayload,
 } from "@/lib/server/admin-bff-auth";
 
 export async function POST(request: Request) {
+  const originError = verifySameOriginRequest(request);
+  if (originError) return originError;
   let body: { email?: string; password?: string } | null = null;
   try {
     body = (await request.json()) as { email?: string; password?: string };
@@ -58,5 +62,5 @@ export async function POST(request: Request) {
     setRefreshTokenCookie(response, result.data.refreshToken);
   }
 
-  return response;
+  return withNoStoreHeaders(response);
 }
