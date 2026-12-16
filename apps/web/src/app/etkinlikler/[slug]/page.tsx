@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getEventBySlug } from "@/lib/api/events";
 import { formatEventDate } from "@/lib/utils/date";
 
+export const dynamic = "force-dynamic";
+
 type Props = { params: Promise<{ slug: string }> };
 
 async function resolveEvent(params: Props["params"]) {
