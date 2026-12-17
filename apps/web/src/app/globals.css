@@ -1294,3 +1294,33 @@
     transform: none;
   }
 }
+
+@media print {
+  header,
+  footer,
+  nav,
+  .yyu-no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .yyu-ticket-printable {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    max-width: 100% !important;
+  }
+
+  .yyu-ticket-printable * {
+    color: #0f172a !important;
+    background-image: none !important;
+    animation: none !important;
+  }
+}

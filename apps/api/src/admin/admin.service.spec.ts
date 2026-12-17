@@ -5,6 +5,12 @@ import { BlogPostStatus, Role } from "@prisma/client";
 import type { AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AdminService } from "./admin.service";
+import type { MailService } from "../mail/mail.service";
+
+const mockMailService = {
+  getWebAppUrl: () => "http://localhost:3000",
+  sendTemplatedEmail: async () => ({ deliveryId: "del-1", status: "SKIPPED" }),
+} as unknown as MailService;
 
 function makeUser(role: Role, id = "user-1"): AuthenticatedUser {
   return {
@@ -73,7 +79,7 @@ describe("AdminService RBAC & KVKK", () => {
   it("hides recentAuditLogs and skips audit query for EDITOR and COMMITTEE_LEAD on dashboard", async () => {
     for (const role of [Role.EDITOR, Role.COMMITTEE_LEAD]) {
       const mock = createPrismaMock();
-      const service = new AdminService(mock.prisma);
+      const service = new AdminService(mock.prisma, mockMailService);
       const result = await service.getDashboardSummary(makeUser(role));
 
       assert.equal(mock.getAuditFindManyCalls(), 0);
@@ -84,7 +90,7 @@ describe("AdminService RBAC & KVKK", () => {
   it("returns recentAuditLogs for SUPER_ADMIN and BOARD_MEMBER on dashboard", async () => {
     for (const role of [Role.SUPER_ADMIN, Role.BOARD_MEMBER]) {
       const mock = createPrismaMock();
-      const service = new AdminService(mock.prisma);
+      const service = new AdminService(mock.prisma, mockMailService);
       const result = await service.getDashboardSummary(makeUser(role));
 
       assert.equal(mock.getAuditFindManyCalls(), 1);
@@ -94,7 +100,7 @@ describe("AdminService RBAC & KVKK", () => {
 
   it("scopes and masks applications for COMMITTEE_LEAD (KVKK)", async () => {
     const mock = createPrismaMock();
-    const service = new AdminService(mock.prisma);
+    const service = new AdminService(mock.prisma, mockMailService);
     const result = await service.listApplications(
       makeUser(Role.COMMITTEE_LEAD, "lead-42"),
       { page: 1, limit: 10 },
@@ -110,7 +116,7 @@ describe("AdminService RBAC & KVKK", () => {
 
   it("prevents EDITOR from editing another user's blog post (IDOR)", async () => {
     const mock = createPrismaMock();
-    const service = new AdminService(mock.prisma);
+    const service = new AdminService(mock.prisma, mockMailService);
 
     await assert.rejects(
       () =>

@@ -13,6 +13,9 @@ export interface LocalQrValidationResult {
   guidanceMessage: string;
 }
 
+const HEX_RAW_TOKEN_REGEX = /^[a-f0-9]{48}$/i;
+const HEX_FORMATTED_TOKEN_REGEX = /^[a-f0-9]{16,128}$/i;
+
 export function validateDecodedQrStructure(
   rawText: string,
   selectedEventId: string,
@@ -43,7 +46,13 @@ export function validateDecodedQrStructure(
     const embeddedEventId = parts[1]?.trim() ?? "";
     const tokenPart = parts[2]?.trim() ?? "";
 
-    if (fullErr || parts.length !== 3 || !embeddedEventId || !tokenPart) {
+    if (
+      fullErr ||
+      parts.length !== 3 ||
+      !embeddedEventId ||
+      !tokenPart ||
+      !HEX_FORMATTED_TOKEN_REGEX.test(tokenPart)
+    ) {
       return {
         valid: false,
         status: "INVALID_FORMAT",
@@ -82,7 +91,7 @@ export function validateDecodedQrStructure(
   }
 
   const rawErr = validateQrTokenInput(trimmed);
-  if (rawErr || /\s/.test(trimmed)) {
+  if (rawErr || /\s/.test(trimmed) || !HEX_RAW_TOKEN_REGEX.test(trimmed)) {
     return {
       valid: false,
       status: "INVALID_FORMAT",

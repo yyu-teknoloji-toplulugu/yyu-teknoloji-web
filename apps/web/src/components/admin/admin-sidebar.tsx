@@ -96,6 +96,13 @@ const NAV_GROUPS: NavGroup[] = [
         permission: "applications:view",
         icon: ClipboardListIcon,
       },
+      {
+        id: "members",
+        label: "Üyeler",
+        href: "/admin/members",
+        permission: "members:manage",
+        icon: ClipboardListIcon,
+      },
     ],
   },
   {
@@ -236,9 +243,11 @@ export function AdminSidebar({
                       ? pathname?.startsWith("/admin/announcements")
                       : item.href === "/admin/applications"
                         ? pathname?.startsWith("/admin/applications")
-                        : item.href === "/admin/audit-logs"
-                          ? pathname?.startsWith("/admin/audit-logs")
-                          : pathname === item.href
+                        : item.href === "/admin/members"
+                          ? pathname?.startsWith("/admin/members")
+                          : item.href === "/admin/audit-logs"
+                            ? pathname?.startsWith("/admin/audit-logs")
+                            : pathname === item.href
                 : false;
 
               if (item.href) {

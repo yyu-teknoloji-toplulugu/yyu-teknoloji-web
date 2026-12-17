@@ -12,6 +12,7 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: UserRole;
+  membershipStatus?: string | null;
 }
 
 export interface LoginPayload {

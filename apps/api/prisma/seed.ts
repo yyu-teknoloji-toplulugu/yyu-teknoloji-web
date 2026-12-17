@@ -8,6 +8,7 @@ import {
   ContentType,
   DevicePlatform,
   EventStatus,
+  MembershipStatus,
   NotificationCampaignStatus,
   NotificationType,
   PrismaClient,
@@ -172,6 +173,33 @@ async function main(): Promise<void> {
         role: Role.MEMBER,
       },
     });
+
+    for (const seeded of [
+      superAdmin,
+      boardUser,
+      committeeLead,
+      editorUser,
+      memberUser,
+    ]) {
+      await prisma.membership.upsert({
+        where: { email: seeded.email },
+        update: {
+          userId: seeded.id,
+          fullName: seeded.fullName,
+          department: seeded.department,
+          status: MembershipStatus.ACTIVE,
+        },
+        create: {
+          userId: seeded.id,
+          email: seeded.email,
+          fullName: seeded.fullName,
+          department: seeded.department,
+          status: MembershipStatus.ACTIVE,
+          approvedAt: now,
+          activatedAt: now,
+        },
+      });
+    }
 
     // 2. Komiteler
     const softwareCommittee = await prisma.committee.upsert({

@@ -14,6 +14,7 @@ export type AdminPermission =
   | "announcements:delete"
   | "applications:view"
   | "applications:review"
+  | "members:manage"
   | "audit_logs:view";
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
@@ -31,6 +32,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
     "announcements:delete",
     "applications:view",
     "applications:review",
+    "members:manage",
     "audit_logs:view",
   ],
   BOARD_MEMBER: [
@@ -47,6 +49,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
     "announcements:delete",
     "applications:view",
     "applications:review",
+    "members:manage",
     "audit_logs:view",
   ],
   EDITOR: ["admin:access", "blog:view", "blog:create", "blog:edit"],

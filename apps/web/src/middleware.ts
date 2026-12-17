@@ -5,8 +5,9 @@ export function middleware(request: NextRequest) {
     process.env.NODE_ENV === "production" &&
     request.nextUrl.pathname.startsWith("/dev")
   ) {
-    return NextResponse.rewrite(new URL("/_not-found", request.url), {
+    return new NextResponse("Not Found", {
       status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
 

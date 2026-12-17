@@ -10,6 +10,7 @@ import { BlogModule } from "./blog/blog.module";
 import { CommitteesModule } from "./committees/committees.module";
 import { EventsModule } from "./events/events.module";
 import { HealthModule } from "./health/health.module";
+import { MailModule } from "./mail/mail.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RegistrationsModule } from "./registrations/registrations.module";
@@ -28,6 +29,7 @@ import { SponsorsModule } from "./sponsors/sponsors.module";
       },
     ]),
     PrismaModule,
+    MailModule,
     HealthModule,
     AuthModule,
     CommitteesModule,
