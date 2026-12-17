@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { AdminEmptyState } from "@/components/admin/admin-empty-state";
 import { AdminErrorState } from "@/components/admin/admin-error-state";
 import { AdminSkeleton } from "@/components/admin/admin-skeleton";
@@ -41,6 +42,7 @@ export function EventDataTable({
   onRequestDelete,
 }: EventListProps) {
   const canDelete = hasPermission(role, "events:delete");
+  const canCheckIn = hasPermission(role, "events:checkin");
 
   if (loading) {
     return (
@@ -144,6 +146,14 @@ export function EventDataTable({
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {canCheckIn && ev.status !== "CANCELLED" ? (
+                          <Link
+                            href={`/admin/events/${ev.id}/checkin`}
+                            className="rounded-lg border border-[#2DD4BF]/40 bg-[#2DD4BF]/10 px-2.5 py-1.5 text-xs font-medium text-[#2DD4BF] transition-colors duration-150 hover:bg-[#2DD4BF]/20"
+                          >
+                            QR Check-in
+                          </Link>
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => onEdit(ev)}

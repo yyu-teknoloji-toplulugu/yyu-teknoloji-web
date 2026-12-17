@@ -17,6 +17,7 @@ import {
   MegaphoneIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  QrCodeIcon,
 } from "./admin-icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -67,6 +68,13 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/events",
         permission: "events:manage",
         icon: CalendarDaysIcon,
+      },
+      {
+        id: "checkin",
+        label: "QR Check-in",
+        href: "/admin/checkin",
+        permission: "events:checkin",
+        icon: QrCodeIcon,
       },
       {
         id: "announcements",

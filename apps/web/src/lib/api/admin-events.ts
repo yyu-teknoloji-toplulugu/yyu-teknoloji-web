@@ -316,6 +316,35 @@ export async function listAdminEvents(options: {
   };
 }
 
+export async function findAdminEventById(options: {
+  role: UserRole;
+  isDemo: boolean;
+  accessToken?: string | null;
+  eventId: string;
+  signal?: AbortSignal;
+}): Promise<AdminEventListItem | null> {
+  const { role, isDemo, accessToken, eventId, signal } = options;
+  let page = 1;
+  let totalPages = 1;
+
+  while (page <= totalPages) {
+    if (signal?.aborted) return null;
+    const res = await listAdminEvents({
+      role,
+      isDemo,
+      accessToken,
+      filters: { page, limit: 50 },
+      signal,
+    });
+    const match = res.items.find((ev) => ev.id === eventId);
+    if (match) return match;
+    totalPages = res.meta.totalPages;
+    page += 1;
+  }
+
+  return null;
+}
+
 export async function createAdminEvent(options: {
   role: UserRole;
   isDemo: boolean;

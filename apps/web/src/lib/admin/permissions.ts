@@ -9,6 +9,7 @@ export type AdminPermission =
   | "blog:delete"
   | "events:manage"
   | "events:delete"
+  | "events:checkin"
   | "announcements:create"
   | "announcements:delete"
   | "applications:view"
@@ -25,6 +26,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
     "blog:delete",
     "events:manage",
     "events:delete",
+    "events:checkin",
     "announcements:create",
     "announcements:delete",
     "applications:view",
@@ -40,6 +42,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly AdminPermission[]> = {
     "blog:delete",
     "events:manage",
     "events:delete",
+    "events:checkin",
     "announcements:create",
     "announcements:delete",
     "applications:view",
