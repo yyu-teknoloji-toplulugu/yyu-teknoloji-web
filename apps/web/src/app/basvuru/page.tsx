@@ -1,6 +1,8 @@
 import { ApplicationForm } from "@/components/applications/application-form";
 import { getCommittees } from "@/lib/api/community";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Üyelik ve Komite Başvurusu",
   description:
