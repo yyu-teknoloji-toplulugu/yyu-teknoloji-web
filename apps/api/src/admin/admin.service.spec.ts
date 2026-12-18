@@ -129,4 +129,15 @@ describe("AdminService RBAC & KVKK", () => {
       ForbiddenException,
     );
   });
+
+  it("prevents EDITOR from reading another user's blog post detail (IDOR)", async () => {
+    const mock = createPrismaMock();
+    const service = new AdminService(mock.prisma, mockMailService);
+
+    await assert.rejects(
+      () =>
+        service.getBlogPostById(makeUser(Role.EDITOR, "editor-1"), "post-1"),
+      ForbiddenException,
+    );
+  });
 });

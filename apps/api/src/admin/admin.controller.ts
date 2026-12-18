@@ -24,7 +24,10 @@ import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { RolesGuard } from "../common/guards/roles.guard";
 import { hashIp } from "../common/utils/slug.util";
 import { AdminService } from "./admin.service";
-import { CreateAnnouncementDto } from "./dto/admin-announcement.dto";
+import {
+  CreateAnnouncementDto,
+  UpdateAnnouncementDto,
+} from "./dto/admin-announcement.dto";
 import { CreateEventDto, UpdateEventDto } from "./dto/admin-event.dto";
 import {
   ListMembersQueryDto,
@@ -55,6 +58,16 @@ export class AdminController {
     @Query() query: PaginationQueryDto,
   ) {
     return this.adminService.listBlogPosts(user, query);
+  }
+
+  @Get("blog/posts/:id")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.EDITOR)
+  @ApiOperation({ summary: "ID ile admin/editör blog yazısı detayı" })
+  getBlogPostById(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) postId: string,
+  ) {
+    return this.adminService.getBlogPostById(user, postId);
   }
 
   @Post("blog/posts")
@@ -158,6 +171,23 @@ export class AdminController {
     @Req() request: Request,
   ) {
     return this.adminService.createAnnouncement(user, dto, hashIp(request.ip));
+  }
+
+  @Patch("announcements/:id")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER, Role.COMMITTEE_LEAD)
+  @ApiOperation({ summary: "Duyuru içeriğini veya sabitleme durumunu güncelle" })
+  updateAnnouncement(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) announcementId: string,
+    @Body() dto: UpdateAnnouncementDto,
+    @Req() request: Request,
+  ) {
+    return this.adminService.updateAnnouncement(
+      user,
+      announcementId,
+      dto,
+      hashIp(request.ip),
+    );
   }
 
   @Delete("announcements/:id")

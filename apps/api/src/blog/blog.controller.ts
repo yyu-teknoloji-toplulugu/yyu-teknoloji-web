@@ -20,6 +20,12 @@ export class BlogController {
     return this.blogService.findCategories();
   }
 
+  @Get("tags")
+  @ApiOperation({ summary: "Blog etiketlerini listele" })
+  findTags() {
+    return this.blogService.findTags();
+  }
+
   @Get("posts/:slug")
   @ApiOperation({ summary: "Slug ile yayınlanmış blog yazısı detayı" })
   findBySlug(@Param("slug") slug: string) {

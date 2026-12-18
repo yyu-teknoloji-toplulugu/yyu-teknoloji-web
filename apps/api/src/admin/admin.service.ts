@@ -24,7 +24,10 @@ import { calculateReadingTime, slugifyTr } from "../common/utils/slug.util";
 import { generateOneTimeToken } from "../common/utils/token.util";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { CreateAnnouncementDto } from "./dto/admin-announcement.dto";
+import {
+  CreateAnnouncementDto,
+  UpdateAnnouncementDto,
+} from "./dto/admin-announcement.dto";
 import { CreateEventDto, UpdateEventDto } from "./dto/admin-event.dto";
 import {
   ListMembersQueryDto,
@@ -78,6 +81,49 @@ export class AdminService {
         total,
         totalPages: Math.ceil(total / query.limit),
       },
+    };
+  }
+
+  async getBlogPostById(actor: AuthenticatedUser, postId: string) {
+    const post = await this.prisma.blogPost.findUnique({
+      where: { id: postId },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        excerpt: true,
+        contentMd: true,
+        coverImageUrl: true,
+        contentType: true,
+        status: true,
+        readingTimeMinutes: true,
+        publishedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        authorId: true,
+        author: { select: { id: true, fullName: true } },
+        category: { select: { id: true, name: true, slug: true } },
+        tags: {
+          select: {
+            tag: { select: { id: true, name: true, slug: true } },
+          },
+        },
+      },
+    });
+
+    if (!post) {
+      throw new NotFoundException("Blog yazısı bulunamadı.");
+    }
+
+    if (actor.role === Role.EDITOR && post.authorId !== actor.id) {
+      throw new ForbiddenException(
+        "Yalnızca kendi blog yazılarınızı görüntüleyebilirsiniz.",
+      );
+    }
+
+    return {
+      ...post,
+      tags: post.tags.map((item) => item.tag),
     };
   }
 
@@ -528,6 +574,49 @@ export class AdminService {
       ipHash,
     );
     return announcement;
+  }
+
+  async updateAnnouncement(
+    actor: AuthenticatedUser,
+    announcementId: string,
+    dto: UpdateAnnouncementDto,
+    ipHash: string | null,
+  ) {
+    const existing = await this.prisma.announcement.findUnique({
+      where: { id: announcementId },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException("Duyuru bulunamadı.");
+    }
+
+    const updated = await this.prisma.announcement.update({
+      where: { id: announcementId },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+        ...(dto.content !== undefined ? { content: dto.content } : {}),
+        ...(dto.isPinned !== undefined ? { isPinned: dto.isPinned } : {}),
+      },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        content: true,
+        isPinned: true,
+        publishedAt: true,
+        updatedAt: true,
+      },
+    });
+
+    await this.writeAudit(
+      actor.id,
+      "ANNOUNCEMENT_UPDATE",
+      "announcement",
+      updated.id,
+      ipHash,
+      { isPinned: updated.isPinned },
+    );
+    return updated;
   }
 
   async listApplications(actor: AuthenticatedUser, query: PaginationQueryDto) {

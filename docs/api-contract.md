@@ -32,9 +32,10 @@ Tüm başarılı yanıtlar standart zarf içinde döner:
 - `POST /applications` — Topluluk / Komite başvurusu
 
 ## 3. Blog & Teknik Makaleler (`/blog`)
-- `GET /blog/posts` — Yayınlanmış yazılar (`?category=...&tag=...&search=...&page=1`)
+- `GET /blog/posts` — Yayınlanmış yazılar (`?category=...&tag=...&search=...&contentType=...&page=1`)
 - `GET /blog/posts/:slug` — Yazı detayı (`contentMd`, `author`, `readingTimeMinutes`, `tags`)
 - `GET /blog/categories` — Kategoriler
+- `GET /blog/tags` — Etiketler
 
 ## 4. Etkinlik Kayıt, Mobil QR Bilet & Admin Check-in
 - `POST /events/:id/register` (Bearer) — Kayıt oluşturur ve benzersiz `qrToken` + `qrPayload` (`YYU-EVT:<eventId>:<qrToken>`) döner:
@@ -72,12 +73,13 @@ Tüm başarılı yanıtlar standart zarf içinde döner:
 ## 5. Admin CMS (`/admin`, Bearer + RBAC)
 - `GET /admin/dashboard` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR | COMMITTEE_LEAD`) — özet sayaçlar (`totalEvents`, `upcomingEvents`, `pendingApplications`, `blog: { draft, inReview, published }`, `totalAnnouncements`, `activeMembers`); `recentAuditLogs` **yalnızca `SUPER_ADMIN` ve `BOARD_MEMBER` için** doldurulur (`EDITOR` ve `COMMITTEE_LEAD` için boş `[]` döner).
 - `GET /admin/blog/posts` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR`)
+- `GET /admin/blog/posts/:id` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR` — `EDITOR` sadece kendi yazısını görür)
 - `POST /admin/blog/posts` (`SUPER_ADMIN | BOARD_MEMBER | EDITOR`)
 - `PATCH /admin/blog/posts/:id` (`EDITOR` sadece kendi yazısını düzenler, `PUBLISHED` yapamaz)
 - `DELETE /admin/blog/posts/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
 - `GET /admin/events`, `POST /admin/events`, `PATCH /admin/events/:id` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
 - `DELETE /admin/events/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
-- `GET /admin/announcements`, `POST /admin/announcements` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
+- `GET /admin/announcements`, `POST /admin/announcements`, `PATCH /admin/announcements/:id` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD`)
 - `DELETE /admin/announcements/:id` (`SUPER_ADMIN | BOARD_MEMBER`)
 - `GET /admin/applications` (`SUPER_ADMIN | BOARD_MEMBER | COMMITTEE_LEAD` — `COMMITTEE_LEAD` yalnızca lideri olduğu komitenin başvurularını KVKK maskeli görür)
 - `PATCH /admin/applications/:id` (`SUPER_ADMIN | BOARD_MEMBER`)

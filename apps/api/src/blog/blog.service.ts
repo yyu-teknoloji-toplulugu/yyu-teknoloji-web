@@ -124,4 +124,15 @@ export class BlogService {
       },
     });
   }
+
+  async findTags() {
+    return this.prisma.blogTag.findMany({
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
+    });
+  }
 }
