@@ -1,10 +1,15 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { EventStatus, RegistrationStatus } from "@prisma/client";
+import {
+  EventStatus,
+  MembershipStatus,
+  RegistrationStatus,
+} from "@prisma/client";
 import {
   extractQrToken,
   formatQrPayload,
@@ -18,6 +23,30 @@ export class RegistrationsService {
 
   async registerForEvent(eventId: string, userId: string) {
     return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          isActive: true,
+          membership: {
+            select: { id: true, status: true },
+          },
+        },
+      });
+
+      if (
+        !user ||
+        !user.isActive ||
+        user.membership?.status !== MembershipStatus.ACTIVE
+      ) {
+        throw new ForbiddenException(
+          "Etkinliğe katılmak için onaylı ve aktif topluluk üyeliğiniz bulunmalıdır.",
+        );
+      }
+
+      // Son kontenjan yarış durumunu önlemek için etkinlik satırını kilitle
+      await tx.$queryRaw`SELECT id FROM "events" WHERE id = ${eventId} FOR UPDATE`;
+
       const event = await tx.event.findUnique({
         where: { id: eventId },
         select: {
@@ -158,6 +187,9 @@ export class RegistrationsService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // Eşzamanlı QR okutma yarış durumunu önlemek için bilet satırını kilitle
+      await tx.$queryRaw`SELECT id FROM "event_registrations" WHERE "qr_token" = ${token} FOR UPDATE`;
+
       const registration = await tx.eventRegistration.findUnique({
         where: { qrToken: token },
         select: {
@@ -165,6 +197,11 @@ export class RegistrationsService {
           eventId: true,
           status: true,
           checkedInAt: true,
+          event: {
+            select: {
+              status: true,
+            },
+          },
           user: {
             select: {
               id: true,
@@ -172,6 +209,10 @@ export class RegistrationsService {
               email: true,
               department: true,
               studentNumber: true,
+              isActive: true,
+              membership: {
+                select: { status: true },
+              },
             },
           },
         },
@@ -187,8 +228,22 @@ export class RegistrationsService {
         );
       }
 
+      if (registration.event.status === EventStatus.CANCELLED) {
+        throw new BadRequestException("Bu etkinlik iptal edilmiştir.");
+      }
+
       if (registration.status === RegistrationStatus.CANCELLED) {
         throw new BadRequestException("Bu etkinlik kaydı iptal edilmiştir.");
+      }
+
+      if (
+        !registration.user.isActive ||
+        registration.user.membership?.status === MembershipStatus.SUSPENDED ||
+        registration.user.membership?.status === MembershipStatus.REVOKED
+      ) {
+        throw new ForbiddenException(
+          "Katılımcının topluluk üyeliği aktif değil.",
+        );
       }
 
       if (registration.status === RegistrationStatus.ATTENDED) {
@@ -196,23 +251,47 @@ export class RegistrationsService {
           alreadyCheckedIn: true,
           status: registration.status,
           checkedInAt: registration.checkedInAt,
-          attendee: registration.user,
+          attendee: {
+            id: registration.user.id,
+            fullName: registration.user.fullName,
+            email: registration.user.email,
+            department: registration.user.department,
+            studentNumber: registration.user.studentNumber,
+          },
         };
       }
 
       const now = new Date();
-      const updated = await tx.eventRegistration.update({
-        where: { id: registration.id },
+      const claim = await tx.eventRegistration.updateMany({
+        where: {
+          id: registration.id,
+          status: RegistrationStatus.REGISTERED,
+        },
         data: {
           status: RegistrationStatus.ATTENDED,
           checkedInAt: now,
           checkedInById: staffUserId,
         },
-        select: {
-          status: true,
-          checkedInAt: true,
-        },
       });
+
+      if (claim.count !== 1) {
+        const latest = await tx.eventRegistration.findUnique({
+          where: { id: registration.id },
+          select: { status: true, checkedInAt: true },
+        });
+        return {
+          alreadyCheckedIn: true,
+          status: latest?.status ?? RegistrationStatus.ATTENDED,
+          checkedInAt: latest?.checkedInAt ?? registration.checkedInAt,
+          attendee: {
+            id: registration.user.id,
+            fullName: registration.user.fullName,
+            email: registration.user.email,
+            department: registration.user.department,
+            studentNumber: registration.user.studentNumber,
+          },
+        };
+      }
 
       await tx.auditLog.create({
         data: {
@@ -227,9 +306,15 @@ export class RegistrationsService {
 
       return {
         alreadyCheckedIn: false,
-        status: updated.status,
-        checkedInAt: updated.checkedInAt,
-        attendee: registration.user,
+        status: RegistrationStatus.ATTENDED,
+        checkedInAt: now,
+        attendee: {
+          id: registration.user.id,
+          fullName: registration.user.fullName,
+          email: registration.user.email,
+          department: registration.user.department,
+          studentNumber: registration.user.studentNumber,
+        },
       };
     });
   }

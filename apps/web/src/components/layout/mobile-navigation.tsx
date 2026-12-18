@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useMemberAuth } from "@/components/auth/member-auth-provider";
 import { microInteractionConfig } from "@/lib/motion/interaction-config";
 
 interface MobileNavigationProps {
@@ -26,6 +27,7 @@ export function MobileNavigation({
   returnFocusRef,
 }: MobileNavigationProps) {
   const pathname = usePathname();
+  const { session, logout } = useMemberAuth();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
@@ -131,6 +133,52 @@ export function MobileNavigation({
               );
             })}
           </nav>
+
+          <div className="mt-5 border-t border-[var(--border-subtle)] pt-4 space-y-2">
+            {session ? (
+              <>
+                <div className="flex items-center gap-2.5 px-2 py-1 text-xs text-[var(--text-primary)]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-blue)]/25 font-mono text-[11px] font-bold text-[var(--accent-cyan)]">
+                    {session.user.fullName
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0])
+                      .join("")
+                      .toLocaleUpperCase("tr-TR") || "ÜY"}
+                  </span>
+                  <span className="truncate font-medium">
+                    {session.user.fullName}
+                  </span>
+                </div>
+                <Link
+                  href="/biletlerim"
+                  onClick={onClose}
+                  className="flex min-h-[44px] items-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent-cyan)]"
+                >
+                  Biletlerim
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void logout();
+                    onClose();
+                  }}
+                  className="flex w-full min-h-[44px] items-center rounded-xl border border-red-500/30 px-4 text-left text-sm font-medium text-red-200 hover:bg-red-500/10"
+                >
+                  Çıkış Yap
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/giris"
+                onClick={onClose}
+                className="flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-cyan)]"
+              >
+                Üye Girişi
+              </Link>
+            )}
+          </div>
         </div>
 
         <p className="text-xs text-[var(--text-muted)]">

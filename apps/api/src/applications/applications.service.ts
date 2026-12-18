@@ -1,11 +1,15 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { ApplicationType } from "@prisma/client";
+import { ApplicationType, EmailTemplateType } from "@prisma/client";
+import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateApplicationDto } from "./dto/create-application.dto";
 
 @Injectable()
 export class ApplicationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async create(dto: CreateApplicationDto) {
     if (dto.type === ApplicationType.COMMITTEE && !dto.committeeId) {
@@ -43,6 +47,17 @@ export class ApplicationsService {
         createdAt: true,
       },
     });
+
+    await this.mailService
+      .sendTemplatedEmail({
+        templateType: EmailTemplateType.APPLICATION_RECEIVED,
+        recipientEmail: dto.email,
+        fullName: dto.fullName,
+        dedupeKey: `app-received:${application.id}`,
+        entityType: "application",
+        entityId: application.id,
+      })
+      .catch(() => undefined);
 
     return application;
   }

@@ -104,6 +104,9 @@ model User {
   deviceTokens          DeviceToken[]          @relation("UserDeviceTokens")
   notifications         Notification[]         @relation("UserNotifications")
   notificationCampaigns NotificationCampaign[] @relation("NotificationCampaignCreator")
+  membership            Membership?            @relation("UserMembership")
+  approvedMemberships   Membership[]           @relation("MembershipApprover")
+  passwordResetTokens   PasswordResetToken[]   @relation("UserPasswordResetTokens")
 
   @@index([role, isActive])
   @@map("users")
@@ -252,8 +255,9 @@ model Application {
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
 
-  committee  Committee? @relation(fields: [committeeId], references: [id], onDelete: SetNull)
-  reviewedBy User?      @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  committee  Committee?  @relation(fields: [committeeId], references: [id], onDelete: SetNull)
+  reviewedBy User?       @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  membership Membership? @relation("ApplicationMembership")
 
   @@index([status, createdAt])
   @@index([committeeId, status])
@@ -431,4 +435,112 @@ model Notification {
   @@index([userId, createdAt])
   @@index([campaignId])
   @@map("notifications")
+}
+
+enum MembershipStatus {
+  PENDING
+  APPROVED
+  ACTIVATION_PENDING
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum EmailDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum EmailTemplateType {
+  APPLICATION_RECEIVED
+  APPLICATION_APPROVED_ACTIVATION
+  APPLICATION_REJECTED
+  ACTIVATION_RESEND
+  PASSWORD_RESET
+  PASSWORD_CHANGED
+  MEMBERSHIP_ACTIVATED
+}
+
+model Membership {
+  id            String           @id @default(uuid())
+  userId        String?          @unique @map("user_id")
+  applicationId String?          @unique @map("application_id")
+  email         String           @unique
+  fullName      String           @map("full_name")
+  studentNumber String?          @map("student_number")
+  department    String?
+  status        MembershipStatus @default(PENDING)
+  approvedAt    DateTime?        @map("approved_at")
+  approvedById  String?          @map("approved_by_id")
+  activatedAt   DateTime?        @map("activated_at")
+  suspendedAt   DateTime?        @map("suspended_at")
+  revokedAt     DateTime?        @map("revoked_at")
+  statusReason  String?          @map("status_reason")
+  createdAt     DateTime         @default(now()) @map("created_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  user             User?                    @relation("UserMembership", fields: [userId], references: [id], onDelete: SetNull)
+  application      Application?             @relation("ApplicationMembership", fields: [applicationId], references: [id], onDelete: SetNull)
+  approvedBy       User?                    @relation("MembershipApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  activationTokens AccountActivationToken[]
+
+  @@index([status, createdAt])
+  @@map("memberships")
+}
+
+model AccountActivationToken {
+  id          String    @id @default(uuid())
+  membershipId String   @map("membership_id")
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at")
+  usedAt      DateTime? @map("used_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId, usedAt, revokedAt])
+  @@index([expiresAt])
+  @@map("account_activation_tokens")
+}
+
+model PasswordResetToken {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  tokenHash       String    @unique @map("token_hash")
+  expiresAt       DateTime  @map("expires_at")
+  usedAt          DateTime? @map("used_at")
+  revokedAt       DateTime? @map("revoked_at")
+  requestedIpHash String?   @map("requested_ip_hash")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  user User @relation("UserPasswordResetTokens", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt, revokedAt])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model EmailDelivery {
+  id             String              @id @default(uuid())
+  templateType   EmailTemplateType   @map("template_type")
+  recipientEmail String              @map("recipient_email")
+  subject        String
+  status         EmailDeliveryStatus @default(PENDING)
+  attempts       Int                 @default(0)
+  lastError      String?             @map("last_error")
+  messageId      String?             @map("message_id")
+  dedupeKey      String?             @unique @map("dedupe_key")
+  entityType     String?             @map("entity_type")
+  entityId       String?             @map("entity_id")
+  sentAt         DateTime?           @map("sent_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([recipientEmail, templateType])
+  @@map("email_deliveries")
 }

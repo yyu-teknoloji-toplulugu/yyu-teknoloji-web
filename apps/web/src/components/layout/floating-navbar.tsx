@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMemberAuth } from "@/components/auth/member-auth-provider";
 import { Button } from "@/components/ui/button";
 import { CommunityLogo } from "@/components/ui/community-logo";
 import { microInteractionConfig } from "@/lib/motion/interaction-config";
@@ -19,6 +20,7 @@ type DropdownKey = "community" | "explore" | null;
 export function FloatingNavbar() {
   const pathname = usePathname();
   const scrolled = useNavbarScrollState();
+  const { session, isLoading: authLoading, logout } = useMemberAuth();
   const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
   const [closingDropdown, setClosingDropdown] = useState<DropdownKey>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -428,13 +430,52 @@ export function FloatingNavbar() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Button
-              href="/basvuru"
-              variant="primary"
-              className="hidden sm:inline-flex"
-            >
-              Topluluğa Katıl
-            </Button>
+            {!authLoading && session ? (
+              <div className="hidden sm:flex items-center gap-2">
+                <div
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                  title={session.user.fullName}
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-blue)]/25 font-mono text-[10px] font-bold text-[var(--accent-cyan)]">
+                    {session.user.fullName
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0])
+                      .join("")
+                      .toLocaleUpperCase("tr-TR") || "ÜY"}
+                  </span>
+                  <span className="max-w-[110px] truncate font-medium">
+                    {session.user.fullName}
+                  </span>
+                </div>
+                <Link
+                  href="/biletlerim"
+                  className="inline-flex min-h-[38px] items-center rounded-full border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-cyan)] hover:text-[var(--text-primary)]"
+                >
+                  Biletlerim
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="inline-flex min-h-[38px] items-center rounded-full border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-red-400/60 hover:text-red-200 cursor-pointer"
+                >
+                  Çıkış Yap
+                </button>
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-2">
+                <Link
+                  href="/giris"
+                  className="inline-flex min-h-[38px] items-center rounded-full border border-[var(--border-subtle)] px-3.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-cyan)] hover:text-[var(--text-primary)]"
+                >
+                  Üye Girişi
+                </Link>
+                <Button href="/basvuru" variant="primary">
+                  Topluluğa Katıl
+                </Button>
+              </div>
+            )}
             <button
               ref={mobileTriggerRef}
               type="button"

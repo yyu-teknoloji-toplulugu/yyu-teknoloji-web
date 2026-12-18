@@ -338,7 +338,7 @@ export async function getDashboardData(params: {
                   action: log.action,
                   entityType: log.entityType,
                   entityId: log.entityId,
-                  actorName: log.actor.fullName,
+                  actorName: log.actor?.fullName ?? "Sistem / Silinmiş Kullanıcı",
                   createdAt: log.createdAt,
                 }),
               ),

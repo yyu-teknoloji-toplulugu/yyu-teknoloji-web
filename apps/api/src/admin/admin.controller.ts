@@ -26,6 +26,10 @@ import { hashIp } from "../common/utils/slug.util";
 import { AdminService } from "./admin.service";
 import { CreateAnnouncementDto } from "./dto/admin-announcement.dto";
 import { CreateEventDto, UpdateEventDto } from "./dto/admin-event.dto";
+import {
+  ListMembersQueryDto,
+  UpdateMembershipStatusDto,
+} from "./dto/admin-member.dto";
 import { CreateBlogPostDto, UpdateBlogPostDto } from "./dto/blog-post.dto";
 import { ReviewApplicationDto } from "./dto/review-application.dto";
 
@@ -203,5 +207,68 @@ export class AdminController {
   @ApiOperation({ summary: "Yönetici işlem kayıtlarını (Audit Log) listele" })
   listAuditLogs(@Query() query: PaginationQueryDto) {
     return this.adminService.listAuditLogs(query);
+  }
+
+  @Get("members")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({ summary: "Topluluk üyeliklerini ve istatistiklerini listele" })
+  listMembers(@Query() query: ListMembersQueryDto) {
+    return this.adminService.listMembers(query);
+  }
+
+  @Get("members/:id")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({ summary: "Üyelik detayını ve e-posta teslim kayıtlarını görüntüle" })
+  getMemberDetail(@Param("id", ParseUUIDPipe) membershipId: string) {
+    return this.adminService.getMemberDetail(membershipId);
+  }
+
+  @Post("members/invite-from-application/:applicationId")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({
+    summary: "Onaylı mevcut üyelik başvurusu için aktivasyon daveti gönder",
+  })
+  inviteFromApplication(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("applicationId", ParseUUIDPipe) applicationId: string,
+    @Req() request: Request,
+  ) {
+    return this.adminService.inviteFromApprovedApplication(
+      user,
+      applicationId,
+      hashIp(request.ip),
+    );
+  }
+
+  @Post("members/:id/resend-activation")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({ summary: "Üyelik aktivasyon bağlantısını yeniden gönder" })
+  resendMemberActivation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) membershipId: string,
+    @Req() request: Request,
+  ) {
+    return this.adminService.resendMemberActivation(
+      user,
+      membershipId,
+      hashIp(request.ip),
+    );
+  }
+
+  @Patch("members/:id/status")
+  @Roles(Role.SUPER_ADMIN, Role.BOARD_MEMBER)
+  @ApiOperation({ summary: "Üyelik durumunu güncelle (ACTIVE, SUSPENDED, REVOKED)" })
+  updateMembershipStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) membershipId: string,
+    @Body() dto: UpdateMembershipStatusDto,
+    @Req() request: Request,
+  ) {
+    return this.adminService.updateMembershipStatus(
+      user,
+      membershipId,
+      dto,
+      hashIp(request.ip),
+    );
   }
 }

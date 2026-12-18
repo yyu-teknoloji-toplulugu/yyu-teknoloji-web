@@ -1,9 +1,18 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { ApplicationStatus, BlogPostStatus, Role } from "@prisma/client";
+import {
+  ApplicationStatus,
+  ApplicationType,
+  BlogPostStatus,
+  EmailTemplateType,
+  MembershipStatus,
+  Prisma,
+  Role,
+} from "@prisma/client";
 import { AuthenticatedUser } from "../common/decorators/current-user.decorator";
 import { PaginationQueryDto } from "../common/dto/pagination-query.dto";
 import {
@@ -12,15 +21,24 @@ import {
   maskStudentNumber,
 } from "../common/utils/mask.util";
 import { calculateReadingTime, slugifyTr } from "../common/utils/slug.util";
+import { generateOneTimeToken } from "../common/utils/token.util";
+import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateAnnouncementDto } from "./dto/admin-announcement.dto";
 import { CreateEventDto, UpdateEventDto } from "./dto/admin-event.dto";
+import {
+  ListMembersQueryDto,
+  UpdateMembershipStatusDto,
+} from "./dto/admin-member.dto";
 import { CreateBlogPostDto, UpdateBlogPostDto } from "./dto/blog-post.dto";
 import { ReviewApplicationDto } from "./dto/review-application.dto";
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async listBlogPosts(actor: AuthenticatedUser, query: PaginationQueryDto) {
     const skip = (query.page - 1) * query.limit;
@@ -568,44 +586,636 @@ export class AdminService {
     dto: ReviewApplicationDto,
     ipHash: string | null,
   ) {
-    const existing = await this.prisma.application.findUnique({
-      where: { id: applicationId },
-      select: { id: true },
-    });
-    if (!existing) {
-      throw new NotFoundException("Başvuru bulunamadı.");
-    }
-
     if (dto.status === ApplicationStatus.PENDING) {
       throw new ForbiddenException(
         "Başvuru inceleme durumu APPROVED veya REJECTED olmalıdır.",
       );
     }
 
-    const updated = await this.prisma.application.update({
-      where: { id: applicationId },
-      data: {
-        status: dto.status,
-        reviewNote: dto.reviewNote?.trim(),
-        reviewedById: actor.id,
-        reviewedAt: new Date(),
+    const now = new Date();
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.application.findUnique({
+        where: { id: applicationId },
+        include: { membership: true },
+      });
+      if (!existing) {
+        throw new NotFoundException("Başvuru bulunamadı.");
+      }
+
+      const wasAlreadySameStatus = existing.status === dto.status;
+
+      const updated = await tx.application.update({
+        where: { id: applicationId },
+        data: {
+          status: dto.status,
+          reviewNote: dto.reviewNote?.trim(),
+          reviewedById: actor.id,
+          reviewedAt: now,
+        },
+        select: {
+          id: true,
+          status: true,
+          reviewNote: true,
+          reviewedAt: true,
+        },
+      });
+
+      let rawActivationToken: string | null = null;
+      let membershipId: string | null = existing.membership?.id ?? null;
+
+      if (existing.type === ApplicationType.MEMBERSHIP) {
+        const normalizedEmail = existing.email.trim().toLowerCase();
+
+        if (dto.status === ApplicationStatus.APPROVED) {
+          const byEmail = await tx.membership.findUnique({
+            where: { email: normalizedEmail },
+          });
+
+          if (byEmail && byEmail.status === MembershipStatus.ACTIVE) {
+            membershipId = byEmail.id;
+            if (!byEmail.applicationId) {
+              await tx.membership.update({
+                where: { id: byEmail.id },
+                data: { applicationId: existing.id },
+              });
+            }
+          } else {
+            const membership = byEmail
+              ? await tx.membership.update({
+                  where: { id: byEmail.id },
+                  data: {
+                    applicationId: byEmail.applicationId ?? existing.id,
+                    fullName: existing.fullName,
+                    studentNumber: existing.studentNumber,
+                    department: existing.department,
+                    status: MembershipStatus.ACTIVATION_PENDING,
+                    approvedAt: byEmail.approvedAt ?? now,
+                    approvedById: byEmail.approvedById ?? actor.id,
+                    revokedAt: null,
+                    suspendedAt: null,
+                  },
+                })
+              : await tx.membership.create({
+                  data: {
+                    applicationId: existing.id,
+                    email: normalizedEmail,
+                    fullName: existing.fullName,
+                    studentNumber: existing.studentNumber,
+                    department: existing.department,
+                    status: MembershipStatus.ACTIVATION_PENDING,
+                    approvedAt: now,
+                    approvedById: actor.id,
+                  },
+                });
+            membershipId = membership.id;
+
+            // Tekrarlanan onaylarda gereksiz yeni token & tekrar e-postası oluşturma
+            if (!wasAlreadySameStatus) {
+              await tx.accountActivationToken.updateMany({
+                where: {
+                  membershipId: membership.id,
+                  usedAt: null,
+                  revokedAt: null,
+                },
+                data: { revokedAt: now },
+              });
+
+              const { rawToken, tokenHash } = generateOneTimeToken();
+              await tx.accountActivationToken.create({
+                data: {
+                  membershipId: membership.id,
+                  tokenHash,
+                  expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+                  createdById: actor.id,
+                },
+              });
+              rawActivationToken = rawToken;
+            }
+          }
+        } else if (dto.status === ApplicationStatus.REJECTED) {
+          const byEmail =
+            existing.membership ??
+            (await tx.membership.findUnique({
+              where: { email: normalizedEmail },
+            }));
+          if (byEmail && byEmail.status !== MembershipStatus.ACTIVE) {
+            await tx.membership.update({
+              where: { id: byEmail.id },
+              data: {
+                status: MembershipStatus.REVOKED,
+                revokedAt: now,
+                statusReason: "Üyelik başvurusu reddedildi.",
+              },
+            });
+            await tx.accountActivationToken.updateMany({
+              where: {
+                membershipId: byEmail.id,
+                usedAt: null,
+                revokedAt: null,
+              },
+              data: { revokedAt: now },
+            });
+          }
+        }
+      }
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "APPLICATION_REVIEW",
+          entityType: "application",
+          entityId: updated.id,
+          ipHash,
+          metadata: {
+            status: updated.status,
+            type: existing.type,
+            membershipId,
+          },
+        },
+      });
+
+      return {
+        updated,
+        existing,
+        wasAlreadySameStatus,
+        rawActivationToken,
+        membershipId,
+      };
+    });
+
+    let emailDeliveryStatus: string | null = null;
+    if (
+      txResult.existing.type === ApplicationType.MEMBERSHIP &&
+      !txResult.wasAlreadySameStatus
+    ) {
+      if (
+        dto.status === ApplicationStatus.APPROVED &&
+        txResult.rawActivationToken
+      ) {
+        const activationUrl = `${this.mailService.getWebAppUrl()}/hesap-aktivasyonu?token=${encodeURIComponent(txResult.rawActivationToken)}`;
+        const delivery = await this.mailService.sendTemplatedEmail({
+          templateType: EmailTemplateType.APPLICATION_APPROVED_ACTIVATION,
+          recipientEmail: txResult.existing.email,
+          fullName: txResult.existing.fullName,
+          actionUrl: activationUrl,
+          dedupeKey: `app-approved:${txResult.updated.id}`,
+          entityType: "membership",
+          entityId: txResult.membershipId ?? txResult.updated.id,
+        });
+        emailDeliveryStatus = delivery.status;
+      } else if (dto.status === ApplicationStatus.REJECTED) {
+        const delivery = await this.mailService.sendTemplatedEmail({
+          templateType: EmailTemplateType.APPLICATION_REJECTED,
+          recipientEmail: txResult.existing.email,
+          fullName: txResult.existing.fullName,
+          dedupeKey: `app-rejected:${txResult.updated.id}`,
+          entityType: "application",
+          entityId: txResult.updated.id,
+        });
+        emailDeliveryStatus = delivery.status;
+      }
+    }
+
+    return {
+      ...txResult.updated,
+      membershipId: txResult.membershipId,
+      emailDeliveryStatus,
+    };
+  }
+
+  async listMembers(query: ListMembersQueryDto) {
+    const skip = (query.page - 1) * query.limit;
+    const search = query.q?.trim();
+    const where: Prisma.MembershipWhereInput = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { fullName: { contains: search, mode: "insensitive" } },
+              { email: { contains: search, mode: "insensitive" } },
+              { department: { contains: search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+
+    const [
+      items,
+      total,
+      totalMembers,
+      activeMembers,
+      activationPendingMembers,
+      suspendedMembers,
+      legacyApprovedApplications,
+    ] = await Promise.all([
+      this.prisma.membership.findMany({
+        where,
+        skip,
+        take: query.limit,
+        orderBy: { updatedAt: "desc" },
+        include: {
+          user: { select: { id: true, role: true, isActive: true } },
+          activationTokens: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { expiresAt: true, usedAt: true, revokedAt: true },
+          },
+        },
+      }),
+      this.prisma.membership.count({ where }),
+      this.prisma.membership.count(),
+      this.prisma.membership.count({
+        where: { status: MembershipStatus.ACTIVE },
+      }),
+      this.prisma.membership.count({
+        where: {
+          status: {
+            in: [MembershipStatus.APPROVED, MembershipStatus.ACTIVATION_PENDING],
+          },
+        },
+      }),
+      this.prisma.membership.count({
+        where: {
+          status: {
+            in: [MembershipStatus.SUSPENDED, MembershipStatus.REVOKED],
+          },
+        },
+      }),
+      this.prisma.application.findMany({
+        where: {
+          type: ApplicationType.MEMBERSHIP,
+          status: ApplicationStatus.APPROVED,
+          membership: { is: null },
+        },
+        orderBy: { reviewedAt: "desc" },
+        take: 25,
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          department: true,
+          reviewedAt: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+    return {
+      items: items.map((m) => ({
+        id: m.id,
+        userId: m.userId,
+        applicationId: m.applicationId,
+        fullName: m.fullName,
+        email: m.email,
+        department: m.department,
+        status: m.status,
+        approvedAt: m.approvedAt,
+        activatedAt: m.activatedAt,
+        suspendedAt: m.suspendedAt,
+        revokedAt: m.revokedAt,
+        statusReason: m.statusReason,
+        createdAt: m.createdAt,
+        userRole: m.user?.role ?? null,
+        latestToken: m.activationTokens[0] ?? null,
+      })),
+      total,
+      page: query.page,
+      limit: query.limit,
+      stats: {
+        total: totalMembers,
+        active: activeMembers,
+        activationPending: activationPendingMembers,
+        suspended: suspendedMembers,
       },
+      legacyApprovedApplications,
+    };
+  }
+
+  async getMemberDetail(membershipId: string) {
+    const member = await this.prisma.membership.findUnique({
+      where: { id: membershipId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            role: true,
+            isActive: true,
+            createdAt: true,
+          },
+        },
+        application: {
+          select: {
+            id: true,
+            status: true,
+            grade: true,
+            createdAt: true,
+            reviewedAt: true,
+          },
+        },
+        approvedBy: { select: { id: true, fullName: true } },
+        activationTokens: {
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            expiresAt: true,
+            usedAt: true,
+            revokedAt: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+    if (!member) {
+      throw new NotFoundException("Üyelik kaydı bulunamadı.");
+    }
+
+    const emailDeliveries = await this.prisma.emailDelivery.findMany({
+      where: { recipientEmail: member.email },
+      orderBy: { createdAt: "desc" },
+      take: 10,
       select: {
         id: true,
+        templateType: true,
         status: true,
-        reviewNote: true,
-        reviewedAt: true,
+        attempts: true,
+        lastError: true,
+        sentAt: true,
+        createdAt: true,
       },
     });
 
-    await this.writeAudit(
-      actor.id,
-      "APPLICATION_REVIEW",
-      "application",
-      updated.id,
-      ipHash,
-      { status: updated.status },
+    return {
+      ...member,
+      emailDeliveries,
+    };
+  }
+
+  async inviteFromApprovedApplication(
+    actor: AuthenticatedUser,
+    applicationId: string,
+    ipHash: string | null,
+  ) {
+    const app = await this.prisma.application.findUnique({
+      where: { id: applicationId },
+      include: { membership: true },
+    });
+    if (!app || app.type !== ApplicationType.MEMBERSHIP) {
+      throw new NotFoundException("Üyelik başvurusu bulunamadı.");
+    }
+    if (app.status !== ApplicationStatus.APPROVED) {
+      throw new BadRequestException(
+        "Yalnızca onaylanmış başvurular için aktivasyon daveti gönderilebilir.",
+      );
+    }
+
+    const now = new Date();
+    const normalizedEmail = app.email.trim().toLowerCase();
+
+    const { membership, rawToken } = await this.prisma.$transaction(
+      async (tx) => {
+        const existingByEmail = await tx.membership.findUnique({
+          where: { email: normalizedEmail },
+        });
+        if (existingByEmail?.status === MembershipStatus.ACTIVE) {
+          throw new BadRequestException("Bu e-posta zaten aktif bir üyeliğe sahip.");
+        }
+
+        const m = existingByEmail
+          ? await tx.membership.update({
+              where: { id: existingByEmail.id },
+              data: {
+                applicationId: existingByEmail.applicationId ?? app.id,
+                status: MembershipStatus.ACTIVATION_PENDING,
+                approvedAt: existingByEmail.approvedAt ?? app.reviewedAt ?? now,
+                approvedById: existingByEmail.approvedById ?? actor.id,
+              },
+            })
+          : await tx.membership.create({
+              data: {
+                applicationId: app.id,
+                email: normalizedEmail,
+                fullName: app.fullName,
+                studentNumber: app.studentNumber,
+                department: app.department,
+                status: MembershipStatus.ACTIVATION_PENDING,
+                approvedAt: app.reviewedAt ?? now,
+                approvedById: app.reviewedById ?? actor.id,
+              },
+            });
+
+        await tx.accountActivationToken.updateMany({
+          where: { membershipId: m.id, usedAt: null, revokedAt: null },
+          data: { revokedAt: now },
+        });
+
+        const token = generateOneTimeToken();
+        await tx.accountActivationToken.create({
+          data: {
+            membershipId: m.id,
+            tokenHash: token.tokenHash,
+            expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+            createdById: actor.id,
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.id,
+            action: "MEMBERSHIP_ACTIVATION_INVITE",
+            entityType: "membership",
+            entityId: m.id,
+            ipHash,
+            metadata: { applicationId: app.id },
+          },
+        });
+
+        return { membership: m, rawToken: token.rawToken };
+      },
     );
+
+    const activationUrl = `${this.mailService.getWebAppUrl()}/hesap-aktivasyonu?token=${encodeURIComponent(rawToken)}`;
+    const delivery = await this.mailService.sendTemplatedEmail({
+      templateType: EmailTemplateType.APPLICATION_APPROVED_ACTIVATION,
+      recipientEmail: membership.email,
+      fullName: membership.fullName,
+      actionUrl: activationUrl,
+      entityType: "membership",
+      entityId: membership.id,
+    });
+
+    return {
+      membershipId: membership.id,
+      emailDeliveryStatus: delivery.status,
+      emailError: delivery.errorMessage ?? null,
+    };
+  }
+
+  async resendMemberActivation(
+    actor: AuthenticatedUser,
+    membershipId: string,
+    ipHash: string | null,
+  ) {
+    const member = await this.prisma.membership.findUnique({
+      where: { id: membershipId },
+    });
+    if (!member) {
+      throw new NotFoundException("Üyelik kaydı bulunamadı.");
+    }
+    if (member.status === MembershipStatus.ACTIVE && member.userId) {
+      throw new BadRequestException("Bu üyelik zaten aktifleştirilmiştir.");
+    }
+    if (
+      member.status === MembershipStatus.SUSPENDED ||
+      member.status === MembershipStatus.REVOKED
+    ) {
+      throw new BadRequestException(
+        "Askıya alınmış veya iptal edilmiş üyeliklere aktivasyon daveti gönderilemez.",
+      );
+    }
+
+    const now = new Date();
+    const { rawToken, tokenHash } = generateOneTimeToken();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.accountActivationToken.updateMany({
+        where: { membershipId: member.id, usedAt: null, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      await tx.accountActivationToken.create({
+        data: {
+          membershipId: member.id,
+          tokenHash,
+          expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+          createdById: actor.id,
+        },
+      });
+
+      await tx.membership.update({
+        where: { id: member.id },
+        data: { status: MembershipStatus.ACTIVATION_PENDING },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "MEMBERSHIP_ACTIVATION_RESEND",
+          entityType: "membership",
+          entityId: member.id,
+          ipHash,
+        },
+      });
+    });
+
+    const activationUrl = `${this.mailService.getWebAppUrl()}/hesap-aktivasyonu?token=${encodeURIComponent(rawToken)}`;
+    const delivery = await this.mailService.sendTemplatedEmail({
+      templateType: EmailTemplateType.ACTIVATION_RESEND,
+      recipientEmail: member.email,
+      fullName: member.fullName,
+      actionUrl: activationUrl,
+      entityType: "membership",
+      entityId: member.id,
+    });
+
+    return {
+      membershipId: member.id,
+      emailDeliveryStatus: delivery.status,
+      emailError: delivery.errorMessage ?? null,
+    };
+  }
+
+  async updateMembershipStatus(
+    actor: AuthenticatedUser,
+    membershipId: string,
+    dto: UpdateMembershipStatusDto,
+    ipHash: string | null,
+  ) {
+    if (
+      dto.status !== MembershipStatus.ACTIVE &&
+      dto.status !== MembershipStatus.SUSPENDED &&
+      dto.status !== MembershipStatus.REVOKED
+    ) {
+      throw new BadRequestException(
+        "Üyelik durumu yalnızca ACTIVE, SUSPENDED veya REVOKED olarak güncellenebilir.",
+      );
+    }
+
+    const existing = await this.prisma.membership.findUnique({
+      where: { id: membershipId },
+      select: { id: true, userId: true, status: true },
+    });
+    if (!existing) {
+      throw new NotFoundException("Üyelik kaydı bulunamadı.");
+    }
+
+    if (
+      existing.userId === actor.id &&
+      (dto.status === MembershipStatus.SUSPENDED ||
+        dto.status === MembershipStatus.REVOKED)
+    ) {
+      throw new ForbiddenException(
+        "Kendi yönetici hesabınızın üyelik erişimini askıya alamaz veya iptal edemezsiniz.",
+      );
+    }
+
+    if (dto.status === MembershipStatus.ACTIVE && !existing.userId) {
+      throw new BadRequestException(
+        "Henüz kullanıcı hesabı etkinleştirilmemiş bir üyelik doğrudan ACTIVE yapılamaz.",
+      );
+    }
+
+    const now = new Date();
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const m = await tx.membership.update({
+        where: { id: membershipId },
+        data: {
+          status: dto.status,
+          statusReason: dto.reason?.trim() || null,
+          suspendedAt:
+            dto.status === MembershipStatus.SUSPENDED ? now : null,
+          revokedAt: dto.status === MembershipStatus.REVOKED ? now : null,
+          activatedAt:
+            dto.status === MembershipStatus.ACTIVE ? now : undefined,
+        },
+        select: {
+          id: true,
+          status: true,
+          statusReason: true,
+          suspendedAt: true,
+          revokedAt: true,
+        },
+      });
+
+      if (
+        dto.status === MembershipStatus.SUSPENDED ||
+        dto.status === MembershipStatus.REVOKED
+      ) {
+        await tx.accountActivationToken.updateMany({
+          where: { membershipId, usedAt: null, revokedAt: null },
+          data: { revokedAt: now },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.id,
+          action: "MEMBERSHIP_STATUS_CHANGE",
+          entityType: "membership",
+          entityId: membershipId,
+          ipHash,
+          metadata: {
+            previousStatus: existing.status,
+            nextStatus: dto.status,
+          },
+        },
+      });
+
+      return m;
+    });
+
     return updated;
   }
 

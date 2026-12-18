@@ -17,6 +17,7 @@ import {
   MegaphoneIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  QrCodeIcon,
 } from "./admin-icons";
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -69,6 +70,13 @@ const NAV_GROUPS: NavGroup[] = [
         icon: CalendarDaysIcon,
       },
       {
+        id: "checkin",
+        label: "QR Check-in",
+        href: "/admin/checkin",
+        permission: "events:checkin",
+        icon: QrCodeIcon,
+      },
+      {
         id: "announcements",
         label: "Duyuru Yönetimi",
         href: "/admin/announcements",
@@ -86,6 +94,13 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Başvurular",
         href: "/admin/applications",
         permission: "applications:view",
+        icon: ClipboardListIcon,
+      },
+      {
+        id: "members",
+        label: "Üyeler",
+        href: "/admin/members",
+        permission: "members:manage",
         icon: ClipboardListIcon,
       },
     ],
@@ -228,9 +243,11 @@ export function AdminSidebar({
                       ? pathname?.startsWith("/admin/announcements")
                       : item.href === "/admin/applications"
                         ? pathname?.startsWith("/admin/applications")
-                        : item.href === "/admin/audit-logs"
-                          ? pathname?.startsWith("/admin/audit-logs")
-                          : pathname === item.href
+                        : item.href === "/admin/members"
+                          ? pathname?.startsWith("/admin/members")
+                          : item.href === "/admin/audit-logs"
+                            ? pathname?.startsWith("/admin/audit-logs")
+                            : pathname === item.href
                 : false;
 
               if (item.href) {

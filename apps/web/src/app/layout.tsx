@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { AnnouncementDrawer } from "@/components/ui/announcement-drawer";
+import { MemberAuthProvider } from "@/components/auth/member-auth-provider";
 import { Footer } from "@/components/layout/footer";
 import { FloatingNavbar } from "@/components/layout/floating-navbar";
 import { PublicChrome } from "@/components/layout/public-chrome";
@@ -63,24 +64,26 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         >
           İçeriğe atla
         </a>
-        <PageTransitionProvider>
-          <TransitionProgressBar />
-          <PublicChrome>
-            <FloatingNavbar />
-            <AnnouncementDrawer announcements={announcements} />
-          </PublicChrome>
-          <div
-            id="main-content"
-            tabIndex={-1}
-            data-motion-root="page"
-            className="campus-shell outline-none"
-          >
-            {children}
-          </div>
-          <PublicChrome>
-            <Footer />
-          </PublicChrome>
-        </PageTransitionProvider>
+        <MemberAuthProvider>
+          <PageTransitionProvider>
+            <TransitionProgressBar />
+            <PublicChrome>
+              <FloatingNavbar />
+              <AnnouncementDrawer announcements={announcements} />
+            </PublicChrome>
+            <div
+              id="main-content"
+              tabIndex={-1}
+              data-motion-root="page"
+              className="campus-shell outline-none"
+            >
+              {children}
+            </div>
+            <PublicChrome>
+              <Footer />
+            </PublicChrome>
+          </PageTransitionProvider>
+        </MemberAuthProvider>
       </body>
     </html>
   );
