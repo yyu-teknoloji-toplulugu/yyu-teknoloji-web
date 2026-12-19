@@ -12,6 +12,7 @@ import {
   NotificationCampaignStatus,
   NotificationType,
   PrismaClient,
+  ProjectStatus,
   RegistrationStatus,
   Role,
 } from "@prisma/client";
@@ -593,27 +594,133 @@ async function main(): Promise<void> {
     }
 
     // 11. Örnek Medya Metadata Kayıtları (media_assets)
-    const existingMedia = await prisma.mediaAsset.count();
-    if (existingMedia === 0) {
-      await prisma.mediaAsset.createMany({
-        data: [
-          {
-            url: "/images/events/van-yyu-hackathon-2026-cover.webp",
-            mimeType: "image/webp",
-            sizeBytes: 184320,
-            uploadedById: boardUser.id,
-            altText: "Van YYÜ Teknoloji Hackathon 2026 kapak görseli",
-          },
-          {
-            url: "/images/blog/postgresql-prisma-schema-cover.webp",
-            mimeType: "image/webp",
-            sizeBytes: 142500,
-            uploadedById: committeeLead.id,
-            altText: "PostgreSQL ve Prisma veritabanı mimarisi diyagram kapağı",
-          },
-        ],
+    const ensureMediaAsset = async (data: {
+      url: string;
+      mimeType: string;
+      sizeBytes: number;
+      uploadedById: string;
+      altText: string;
+    }) => {
+      const existing = await prisma.mediaAsset.findFirst({
+        where: { url: data.url },
       });
-    }
+      if (existing) {
+        return existing;
+      }
+      return prisma.mediaAsset.create({ data });
+    };
+
+    const hackathonCoverMedia = await ensureMediaAsset({
+      url: "/images/events/van-yyu-hackathon-2026-cover.webp",
+      mimeType: "image/webp",
+      sizeBytes: 184320,
+      uploadedById: boardUser.id,
+      altText: "Van YYÜ Teknoloji Hackathon 2026 kapak görseli",
+    });
+
+    await ensureMediaAsset({
+      url: "/images/blog/postgresql-prisma-schema-cover.webp",
+      mimeType: "image/webp",
+      sizeBytes: 142500,
+      uploadedById: committeeLead.id,
+      altText: "PostgreSQL ve Prisma veritabanı mimarisi diyagram kapağı",
+    });
+
+    const workshopGalleryMedia1 = await ensureMediaAsset({
+      url: "/images/gallery/git-docker-atolyesi-01.webp",
+      mimeType: "image/webp",
+      sizeBytes: 215040,
+      uploadedById: boardUser.id,
+      altText: "Git, GitHub ve Docker atölyesi uygulamalı laboratuvar oturumu",
+    });
+
+    const workshopGalleryMedia2 = await ensureMediaAsset({
+      url: "/images/gallery/git-docker-atolyesi-02.webp",
+      mimeType: "image/webp",
+      sizeBytes: 198400,
+      uploadedById: committeeLead.id,
+      altText: "Atölye sonrası topluluk ekip fotoğrafı",
+    });
+
+    // 11.1. Topluluk Projeleri (projects) ve Etkinlik Galerisi (event_gallery_items)
+    await prisma.project.upsert({
+      where: { slug: "yyu-teknoloji-web-platformu" },
+      update: {
+        status: ProjectStatus.IN_PROGRESS,
+        committeeId: softwareCommittee.id,
+      },
+      create: {
+        title: "YYÜ Teknoloji Topluluğu Web & Yönetim Platformu",
+        slug: "yyu-teknoloji-web-platformu",
+        summary:
+          "Next.js, NestJS ve PostgreSQL ile geliştirilen kurumsal web sitesi, teknik blog ve QR yoklama yönetim paneli.",
+        description:
+          "Van Yüzüncü Yıl Üniversitesi Teknoloji Topluluğu'nun etkinlik, duyuru, teknik makale, üyelik başvurusu ve kapı QR check-in süreçlerini tek merkezden yöneten açık kaynak platform.",
+        githubUrl: "https://github.com/yyu-teknoloji-toplulugu/yyu-teknoloji-web",
+        liveUrl: "https://yyuteknoloji.org",
+        coverImageUrl: hackathonCoverMedia.url,
+        status: ProjectStatus.IN_PROGRESS,
+        committeeId: softwareCommittee.id,
+      },
+    });
+
+    await prisma.project.upsert({
+      where: { slug: "yyu-teknoloji-mobil-uygulamasi" },
+      update: {
+        status: ProjectStatus.IN_PROGRESS,
+        committeeId: softwareCommittee.id,
+      },
+      create: {
+        title: "YYÜ Teknoloji Mobil Uygulaması (Flutter)",
+        slug: "yyu-teknoloji-mobil-uygulamasi",
+        summary:
+          "Üyelerin etkinlik QR biletlerini, bildirimleri ve teknik makaleleri takip edebildiği iOS & Android uygulaması.",
+        description:
+          "Ortak NestJS API ile entegre çalışan, FCM anlık bildirimleri, dijital üye QR kimlik kartı ve etkinlik katılım takibi sunan çapraz platform Flutter uygulaması.",
+        githubUrl: "https://github.com/yyu-teknoloji-toplulugu/yyu-teknoloji-mobil",
+        coverImageUrl: "/images/blog/postgresql-prisma-schema-cover.webp",
+        status: ProjectStatus.IN_PROGRESS,
+        committeeId: softwareCommittee.id,
+      },
+    });
+
+    await prisma.eventGalleryItem.upsert({
+      where: {
+        eventId_mediaAssetId: {
+          eventId: workshopEvent.id,
+          mediaAssetId: workshopGalleryMedia1.id,
+        },
+      },
+      update: {
+        caption: "Lab-2'de uygulamalı Git branch & Pull Request pratiği",
+        sortOrder: 1,
+      },
+      create: {
+        eventId: workshopEvent.id,
+        mediaAssetId: workshopGalleryMedia1.id,
+        caption: "Lab-2'de uygulamalı Git branch & Pull Request pratiği",
+        sortOrder: 1,
+      },
+    });
+
+    await prisma.eventGalleryItem.upsert({
+      where: {
+        eventId_mediaAssetId: {
+          eventId: workshopEvent.id,
+          mediaAssetId: workshopGalleryMedia2.id,
+        },
+      },
+      update: {
+        caption: "Atölye kapanışı ve katılımcı hatıra fotoğrafı",
+        sortOrder: 2,
+      },
+      create: {
+        eventId: workshopEvent.id,
+        mediaAssetId: workshopGalleryMedia2.id,
+        caption: "Atölye kapanışı ve katılımcı hatıra fotoğrafı",
+        sortOrder: 2,
+      },
+    });
 
     // 12. Mobil Bildirim Altyapısı (device_tokens, notification_campaigns, notifications)
     await prisma.deviceToken.upsert({
