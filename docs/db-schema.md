@@ -16,8 +16,8 @@
   - Çoktan çoğa ara tablo `blog_post_tags` bileşik birincil anahtar (`@@id([postId, tagId])`) kullanır.
 - **Referans Bütünlüğü (Referential Integrity):**
   - Kritik içerik üreticileri (`events.created_by_id`, `announcements.author_id`, `blog_posts.author_id`, `notification_campaigns.created_by_id`) için `ON DELETE RESTRICT` uygulanarak yetim içerik oluşması engellenir.
-  - İsteğe bağlı ilişkilerde (`committee.lead_id`, `board_members.user_id`, `audit_logs.actor_id`, `checked_in_by_id`, `notifications.campaign_id`) `ON DELETE SET NULL` kullanılır.
-  - Bağımlı alt kayıtlarda (`committee_members`, `event_registrations`, `blog_post_tags`, `device_tokens`, `notifications`) `ON DELETE CASCADE` uygulanır.
+  - İsteğe bağlı ilişkilerde (`committee.lead_id`, `board_members.user_id`, `audit_logs.actor_id`, `checked_in_by_id`, `applications.user_id`, `notifications.campaign_id`) `ON DELETE SET NULL` kullanılır.
+  - Bağımlı alt kayıtlarda (`committee_members`, `event_registrations`, `blog_post_tags`, `device_tokens`, `notifications`, `user_notification_preferences`) `ON DELETE CASCADE` uygulanır.
 - **Güvenlik:**
   - Tüm veritabanı erişimleri Prisma ORM parametreli sorguları üzerinden yürütülür; ham string birleştirme SQL yasaktır.
   - Parolalar ve yenileme token'ları yalnızca tek yönlü hash olarak (`password_hash`, `refresh_token_hash`) saklanır.
@@ -42,6 +42,7 @@ erDiagram
     users ||--o{ announcements : "publishes (author_id)"
 
     committees ||--o{ applications : "targets (committee_id)"
+    users ||--o{ applications : "submits (user_id)"
     users ||--o{ applications : "reviews (reviewed_by_id)"
 
     users ||--o{ blog_posts : "authors (author_id)"
@@ -54,6 +55,7 @@ erDiagram
     users ||--o{ device_tokens : "registers (user_id)"
     users ||--o{ notifications : "receives (user_id)"
     users ||--o{ notification_campaigns : "broadcasts (created_by_id)"
+    users ||--o| user_notification_preferences : "configures (user_id)"
     notification_campaigns ||--o{ notifications : "delivers (campaign_id)"
 
     users {
@@ -67,6 +69,7 @@ erDiagram
         string avatar_url
         Role role
         boolean is_active
+        string member_qr_token UK
         string refresh_token_hash
         timestamp kvkk_consent_at
         timestamp anonymized_at
@@ -140,6 +143,7 @@ erDiagram
         RegistrationStatus status
         timestamp checked_in_at
         uuid checked_in_by_id FK
+        timestamp cancelled_at
         timestamp created_at
         timestamp updated_at
     }
@@ -158,6 +162,7 @@ erDiagram
 
     applications {
         uuid id PK
+        uuid user_id FK
         ApplicationType type
         string full_name
         string email
@@ -286,6 +291,17 @@ erDiagram
         timestamp read_at
         timestamp created_at
     }
+
+    user_notification_preferences {
+        uuid id PK
+        uuid user_id UK,FK
+        boolean push_enabled
+        boolean event_alerts
+        boolean blog_alerts
+        boolean application_alerts
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
 ---
@@ -315,7 +331,7 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 
 | Tablo (`@@map`) | Amaç | Öne Çıkan Kısıtlar & İndeksler |
 | --- | --- | --- |
-| `users` | Üye, editör, komite sorumlusu ve yönetici hesapları | `email` (`UNIQUE`), `role` varsayılan `MEMBER`, `password_hash` ve `refresh_token_hash` asla API yanıtına ham döndürülmez. |
+| `users` | Üye, editör, komite sorumlusu ve yönetici hesapları | `email` (`UNIQUE`), `member_qr_token` (`UNIQUE` — dijital üye kimlik kartı için tahmin edilemez CSPRNG 48 karakter hex), `role` varsayılan `MEMBER`, `password_hash` ve `refresh_token_hash` asla API yanıtına ham döndürülmez. |
 | `committees` | Topluluk komiteleri (Yazılım, Organizasyon, Sponsorluk vb.) | `slug` (`UNIQUE`), `lead_id -> users.id` (`ON DELETE SET NULL`). |
 | `committee_members` | Kullanıcıların komite üyelikleri ve komite içi unvanları | `UNIQUE(committee_id, user_id)` ile mükerrer üyelik engellenir; `INDEX(user_id, is_active)` üyenin aktif komitelerini hızlandırır. |
 | `board_members` | Dönem bazlı Yönetim Kurulu üyeleri (Hakkımızda / Yönetim sayfası) | `user_id -> users.id` opsiyonel (`ON DELETE SET NULL`), `INDEX(term, is_active, sort_order)` dönem listelemesini hızlandırır. |
@@ -325,9 +341,9 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | Tablo (`@@map`) | Amaç | Öne Çıkan Kısıtlar & İndeksler |
 | --- | --- | --- |
 | `events` | Hackathon, eğitim, zirve ve teknik etkinlikler | `slug` (`UNIQUE`), `INDEX(status, starts_at)` yaklaşan etkinlik listesi ve geri sayım sorgusu için. |
-| `event_registrations` | Web & Mobil ortak etkinlik kayıtları ve kapı QR yoklama kaydı | `qr_token` (`UNIQUE` — CSPRNG 48 karakter hex), `UNIQUE(event_id, user_id)` mükerrer kaydı önler, `INDEX(event_id, status)` yoklama istatistikleri için. |
+| `event_registrations` | Web & Mobil ortak etkinlik kayıtları ve kapı QR yoklama kaydı | `qr_token` (`UNIQUE` — CSPRNG 48 karakter hex), `cancelled_at` (kayıt iptali zaman damgası), `UNIQUE(event_id, user_id)` mükerrer kaydı önler, `INDEX(event_id, status)` yoklama istatistikleri için. |
 | `announcements` | Resmi topluluk duyuruları | `slug` (`UNIQUE`), `INDEX(is_pinned, published_at)` sabitlenmiş duyuruları en üstte hızlı sıralar. |
-| `applications` | Üyelik ve komite başvuru formları | `INDEX(status, created_at)` bekleyen başvuruların yönetim panelinde filtrelenmesi için. |
+| `applications` | Üyelik ve komite başvuru formları | Opsiyonel `user_id -> users.id` (`ON DELETE SET NULL`) giriş yapmış üyenin başvurularını (`GET /me/applications`) listelemesini sağlar; `INDEX(user_id, created_at)` ve `INDEX(status, created_at)`. |
 | `sponsors` | Ekosistem paydaşları ve sponsorlar | `is_active` ve `sort_order` ile vitrin sıralaması. |
 
 ### 4.3. Blog & Teknik Makale CMS Tabloları
@@ -353,6 +369,7 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | `device_tokens` | Mobil istemcilerin (iOS & Android) FCM push bildirim token kayıtları | `token` (`UNIQUE`), `platform` (`IOS \| ANDROID`), `is_active` (çıkışta pasifleştirme), `last_used_at`; `INDEX(user_id, is_active)` ve `INDEX(platform, is_active)`. |
 | `notification_campaigns` | Tek Merkezi Admin Paneli (`/admin`) üzerinden gönderilen toplu bildirim kampanyaları | `type` (`EVENT \| BLOG \| NEWS \| APPLICATION`), `status` (`DRAFT \| SCHEDULED \| SENT \| FAILED`), `sent_count`, `failed_count`, `created_by_id -> users.id` (`ON DELETE RESTRICT`); `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)`. |
 | `notifications` | Kullanıcının mobil uygulama içi Bildirim Merkezi kayıtları | `user_id -> users.id` (`ON DELETE CASCADE`), `campaign_id -> notification_campaigns.id` (`ON DELETE SET NULL`), `type`, `target_id`, `is_read`, `read_at`; `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)`. |
+| `user_notification_preferences` | Kullanıcının bildirim kanalı ve kategori bazlı tercih ayarları | `user_id -> users.id` (`UNIQUE`, `ON DELETE CASCADE`), `push_enabled`, `event_alerts`, `blog_alerts`, `application_alerts` (tümü varsayılan `true`). |
 
 ---
 
@@ -361,6 +378,8 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 1. **Tekil Kayıt Garantisi:** `event_registrations` üzerindeki `@@unique([eventId, userId])` kısıtı, aynı kullanıcının aynı etkinliğe ikinci kez kayıt olmasını veritabanı seviyesinde engeller.
 2. **Tahmin Edilemez Bilet Kodu:** `qr_token` alanı benzersiz (`@unique`) olup uygulama katmanında kriptografik rastgele üreteç (`crypto.randomBytes(24).toString("hex")`) ile üretilir.
 3. **Mükerrer Giriş (Replay) Koruması:** Kapıda QR okutulduğunda `status` alanı `REGISTERED` iken atomik olarak `ATTENDED` yapılır ve `checked_in_at` + `checked_in_by_id` yazılır. İkinci okutmada kayıt `ATTENDED` olduğu için yeni giriş engellenir ve ilk giriş zamanı raporlanır.
+4. **Kayıt İptali Takibi (`cancelled_at`):** Üye etkinlik kaydını iptal ettiğinde kayıt fiziksel olarak silinmez; `status = 'CANCELLED'` ve `cancelled_at = NOW()` güncellenerek denetim izi korunur.
+5. **Dijital Üye Kimlik Kartı (`users.member_qr_token`):** Üye profilindeki dijital QR kartı asla sıralı ID veya e-posta içermez; `users.member_qr_token` üzerindeki tahmin edilemez kriptografik token (`UNIQUE`) kullanılır. Mevcut kullanıcılar migration aşamasında PostgreSQL CSPRNG (`gen_random_uuid`) ile geriye dönük doldurulur.
 
 ---
 
@@ -404,14 +423,15 @@ Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq 
 | `event_registrations` | `UNIQUE(qr_token)` | Kapıda QR okutma (`POST /admin/events/:id/check-in`) sırasında anlık bilet doğrulama. |
 | `event_registrations` | `UNIQUE(event_id, user_id)` & `INDEX(event_id, status)` | Mükerrer kayıt önleme ve admin yoklama sayaçları (`REGISTERED` vs `ATTENDED`). |
 | `event_registrations` | `INDEX(user_id, status)` | Web & Mobil ortak `GET /me/registrations` ("Biletlerim") sorgusunu hızlandırır. |
-| `applications` | `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Bekleyen başvuru kuyruğu, komite bazlı inceleme ve mükerrer başvuru kontrolü. |
-| `users` | `UNIQUE(email)` & `INDEX(role, is_active)` | Hızlı login doğrulaması ve aktif yönetici/editör listeleri. |
+| `applications` | `INDEX(user_id, created_at)`, `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Giriş yapmış üyenin `GET /me/applications` başvuruları, bekleyen başvuru kuyruğu, komite bazlı inceleme ve mükerrer başvuru kontrolü. |
+| `users` | `UNIQUE(email)`, `UNIQUE(member_qr_token)` & `INDEX(role, is_active)` | Hızlı login doğrulaması, dijital üye QR kartı doğrulaması ve aktif yönetici/editör listeleri. |
 | `sponsors` | `INDEX(is_active, sort_order)` | Ana sayfa aktif sponsor vitrini sıralaması. |
 | `media_assets` | `INDEX(uploaded_by, created_at)` & `INDEX(mime_type, created_at)` | CMS medya kütüphanesinde yükleyen ve dosya türüne göre hızlı filtreleme. |
 | `audit_logs` | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)` | Güvenlik denetimi, yönetici bazlı geçmiş incelemesi ve kronolojik log akışı. |
 | `device_tokens` | `UNIQUE(token)`, `INDEX(user_id, is_active)`, `INDEX(platform, is_active)` | Tekil FCM token kaydı, kullanıcı çıkışında hızlı pasifleştirme ve aktif cihazlara toplu push gönderimi. |
 | `notifications` | `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)` | Mobil Bildirim Merkezi okunmamış sayaç (`is_read = false`), kronolojik listeleme ve kampanya bazlı teslimat takibi. |
 | `notification_campaigns` | `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)` | Admin panelinde geçmiş/zamanlanmış push kampanyalarının durum, tür ve yönetici bazlı listelenmesi. |
+| `user_notification_preferences` | `UNIQUE(user_id)` | Mobil ayarlar ekranı (`GET/PATCH /me/notification-preferences`) ve push gönderim öncesi O(log n) kullanıcı tercih kontrolü. |
 
 ---
 

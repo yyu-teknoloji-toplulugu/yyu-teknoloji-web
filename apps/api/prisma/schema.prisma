@@ -82,8 +82,9 @@ model User {
   phone            String?
   department       String?
   avatarUrl        String?  @map("avatar_url")
-  role             Role     @default(MEMBER)
+  role             Role      @default(MEMBER)
   isActive         Boolean   @default(true) @map("is_active")
+  memberQrToken    String?   @unique @map("member_qr_token")
   refreshTokenHash String?   @map("refresh_token_hash")
   kvkkConsentAt    DateTime? @map("kvkk_consent_at")
   anonymizedAt     DateTime? @map("anonymized_at")
@@ -96,14 +97,16 @@ model User {
   createdEvents        Event[]             @relation("EventCreator")
   eventRegistrations   EventRegistration[] @relation("UserRegistrations")
   checkedInTickets     EventRegistration[] @relation("CheckedInBy")
-  announcements        Announcement[]      @relation("AnnouncementAuthor")
-  reviewedApplications Application[]       @relation("ApplicationReviewer")
-  blogPosts             BlogPost[]             @relation("BlogAuthor")
-  uploadedMedia         MediaAsset[]           @relation("MediaUploader")
-  auditLogs             AuditLog[]             @relation("AuditActor")
-  deviceTokens          DeviceToken[]          @relation("UserDeviceTokens")
-  notifications         Notification[]         @relation("UserNotifications")
-  notificationCampaigns NotificationCampaign[] @relation("NotificationCampaignCreator")
+  announcements              Announcement[]             @relation("AnnouncementAuthor")
+  applications               Application[]              @relation("ApplicationApplicant")
+  reviewedApplications       Application[]              @relation("ApplicationReviewer")
+  blogPosts                  BlogPost[]                 @relation("BlogAuthor")
+  uploadedMedia              MediaAsset[]               @relation("MediaUploader")
+  auditLogs                  AuditLog[]                 @relation("AuditActor")
+  deviceTokens               DeviceToken[]              @relation("UserDeviceTokens")
+  notifications              Notification[]             @relation("UserNotifications")
+  notificationCampaigns      NotificationCampaign[]     @relation("NotificationCampaignCreator")
+  notificationPreference     UserNotificationPreference? @relation("UserNotificationPreference")
   membership            Membership?            @relation("UserMembership")
   approvedMemberships   Membership[]           @relation("MembershipApprover")
   passwordResetTokens   PasswordResetToken[]   @relation("UserPasswordResetTokens")
@@ -206,6 +209,7 @@ model EventRegistration {
   status        RegistrationStatus @default(REGISTERED)
   checkedInAt   DateTime?          @map("checked_in_at")
   checkedInById String?            @map("checked_in_by_id")
+  cancelledAt   DateTime?          @map("cancelled_at")
   createdAt     DateTime           @default(now()) @map("created_at")
   updatedAt     DateTime           @updatedAt @map("updated_at")
 
@@ -238,6 +242,7 @@ model Announcement {
 
 model Application {
   id            String            @id @default(uuid())
+  userId        String?           @map("user_id")
   type          ApplicationType   @default(COMMITTEE)
   fullName      String            @map("full_name")
   email         String
@@ -255,10 +260,12 @@ model Application {
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
 
+  user       User?       @relation("ApplicationApplicant", fields: [userId], references: [id], onDelete: SetNull)
   committee  Committee?  @relation(fields: [committeeId], references: [id], onDelete: SetNull)
   reviewedBy User?       @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   membership Membership? @relation("ApplicationMembership")
 
+  @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([committeeId, status])
   @@index([email])
@@ -435,6 +442,21 @@ model Notification {
   @@index([userId, createdAt])
   @@index([campaignId])
   @@map("notifications")
+}
+
+model UserNotificationPreference {
+  id                String   @id @default(uuid())
+  userId            String   @unique @map("user_id")
+  pushEnabled       Boolean  @default(true) @map("push_enabled")
+  eventAlerts       Boolean  @default(true) @map("event_alerts")
+  blogAlerts        Boolean  @default(true) @map("blog_alerts")
+  applicationAlerts Boolean  @default(true) @map("application_alerts")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation("UserNotificationPreference", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_notification_preferences")
 }
 
 enum MembershipStatus {
