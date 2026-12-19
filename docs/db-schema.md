@@ -404,14 +404,133 @@ Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq 
 | `event_registrations` | `UNIQUE(qr_token)` | Kapıda QR okutma (`POST /admin/events/:id/check-in`) sırasında anlık bilet doğrulama. |
 | `event_registrations` | `UNIQUE(event_id, user_id)` & `INDEX(event_id, status)` | Mükerrer kayıt önleme ve admin yoklama sayaçları (`REGISTERED` vs `ATTENDED`). |
 | `event_registrations` | `INDEX(user_id, status)` | Web & Mobil ortak `GET /me/registrations` ("Biletlerim") sorgusunu hızlandırır. |
-| `applications` | `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Bekleyen başvuru kuyruğu, komite bazlı inceleme ve mükerrer başvuru kontrolü. |
+| `event_registrations` | `INDEX(event_id, checked_in_at)` | Etkinlik yoklama/katılım oranı (`Index Only Scan`) ve kronolojik kapı check-in akışı sorguları. |
+| `applications` | `INDEX(status, created_at)`, `INDEX(created_at, status)`, `INDEX(type, status, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Bekleyen başvuru kuyruğu, tarihsel başvuru analitiği (`ApplicationAnalyticsChart`), tür/durum bazlı sunucu filtrelemesi ve mükerrer başvuru kontrolü. |
+| `memberships` | `INDEX(status, created_at)`, `INDEX(status, approved_at)`, `INDEX(status, activated_at)` | Onaylı ve aktif üye büyüme istatistikleri, dönem bazlı üyelik raporlaması. |
 | `users` | `UNIQUE(email)` & `INDEX(role, is_active)` | Hızlı login doğrulaması ve aktif yönetici/editör listeleri. |
 | `sponsors` | `INDEX(is_active, sort_order)` | Ana sayfa aktif sponsor vitrini sıralaması. |
 | `media_assets` | `INDEX(uploaded_by, created_at)` & `INDEX(mime_type, created_at)` | CMS medya kütüphanesinde yükleyen ve dosya türüne göre hızlı filtreleme. |
-| `audit_logs` | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)` | Güvenlik denetimi, yönetici bazlı geçmiş incelemesi ve kronolojik log akışı. |
+| `audit_logs` | `INDEX(entity_type, entity_id)`, `INDEX(entity_type, created_at)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)` | Güvenlik denetimi, kaynak türüne göre kronolojik filtreleme ve yönetici bazlı geçmiş incelemesi. |
 | `device_tokens` | `UNIQUE(token)`, `INDEX(user_id, is_active)`, `INDEX(platform, is_active)` | Tekil FCM token kaydı, kullanıcı çıkışında hızlı pasifleştirme ve aktif cihazlara toplu push gönderimi. |
 | `notifications` | `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)` | Mobil Bildirim Merkezi okunmamış sayaç (`is_read = false`), kronolojik listeleme ve kampanya bazlı teslimat takibi. |
 | `notification_campaigns` | `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)` | Admin panelinde geçmiş/zamanlanmış push kampanyalarının durum, tür ve yönetici bazlı listelenmesi. |
+
+### 7.1. Analitik ve Raporlama Sorguları — `EXPLAIN (ANALYZE, BUFFERS)` Doğrulaması
+
+Aşağıdaki ölçümler PostgreSQL 16 (`postgres:16-alpine`) üzerinde sentetik test veri seti (`users=2.005`, `applications=3.001`, `events=12`, `event_registrations=3.602`, `memberships=2.005`, `VACUUM ANALYZE` sonrası) ile alınmıştır:
+
+| Senaryo | Kullanılan İndeks | Plan Türü | Çalışma Süresi |
+| --- | --- | --- | --- |
+| 1. Son 30 günlük tarihsel başvuru gruplama | `applications_created_at_status_idx` | `Index Only Scan` (`Heap Fetches: 0`) | **0.453 ms** |
+| 2. Etkinlik yoklama ve katılım oranı (%) | `event_registrations_event_id_checked_in_at_idx` | `Index Only Scan` (`Heap Fetches: 0`) | **1.218 ms** |
+| 3. Etkinlik son 25 check-in zaman akışı | `event_registrations_event_id_checked_in_at_idx` | `Index Scan Backward` | **0.089 ms** |
+| 4. Son 30 günlük onaylı/aktif üyelik büyümesi | `memberships_status_approved_at_idx` | `Index Only Scan` (`Heap Fetches: 0`) | **0.127 ms** |
+
+#### 1. Tarihsel Başvuru Gruplama (`applications(created_at, status)`)
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT
+  date_trunc('day', "created_at") AS bucket_day,
+  "status",
+  COUNT(*) AS total_count
+FROM "applications"
+WHERE "created_at" >= NOW() - INTERVAL '30 days'
+GROUP BY 1, 2
+ORDER BY 1 ASC, 2 ASC;
+```
+
+```text
+GroupAggregate  (cost=24.59..30.66 rows=270 width=20) (actual time=0.322..0.362 rows=73 loops=1)
+  Group Key: (date_trunc('day'::text, created_at)), status
+  Buffers: shared hit=6
+  ->  Sort  (cost=24.59..25.26 rows=270 width=12) (actual time=0.315..0.326 rows=270 loops=1)
+        Sort Key: (date_trunc('day'::text, created_at)), status
+        Sort Method: quicksort  Memory: 35kB
+        Buffers: shared hit=6
+        ->  Index Only Scan using applications_created_at_status_idx on applications  (cost=0.28..13.69 rows=270 width=12) (actual time=0.187..0.223 rows=270 loops=1)
+              Index Cond: (created_at >= (now() - '30 days'::interval))
+              Heap Fetches: 0
+              Buffers: shared hit=6
+Planning Time: 1.393 ms
+Execution Time: 0.453 ms
+```
+
+#### 2. Etkinlik Yoklama ve Katılım Oranı (`event_registrations(event_id, checked_in_at)`)
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT
+  COUNT(*) AS total_registrations,
+  COUNT("checked_in_at") AS checked_in_count,
+  ROUND(100.0 * COUNT("checked_in_at") / NULLIF(COUNT(*), 0), 2) AS attendance_rate_pct
+FROM "event_registrations"
+WHERE "event_id" = $1;
+```
+
+```text
+Aggregate  (cost=16.18..16.20 rows=1 width=48) (actual time=1.171..1.174 rows=1 loops=1)
+  Buffers: shared hit=6
+  ->  Index Only Scan using event_registrations_event_id_checked_in_at_idx on event_registrations  (cost=0.28..13.53 rows=300 width=8) (actual time=0.054..0.088 rows=300 loops=1)
+        Index Cond: (event_id = $0)
+        Heap Fetches: 0
+        Buffers: shared hit=6
+Planning Time: 0.721 ms
+Execution Time: 1.218 ms
+```
+
+#### 3. Etkinlik Check-in Zaman Akışı (`event_registrations(event_id, checked_in_at)`)
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT "id", "user_id", "checked_in_at"
+FROM "event_registrations"
+WHERE "event_id" = $1
+  AND "checked_in_at" IS NOT NULL
+ORDER BY "checked_in_at" DESC
+LIMIT 25;
+```
+
+```text
+Limit  (cost=1.43..55.62 rows=25 width=82) (actual time=0.033..0.052 rows=25 loops=1)
+  Buffers: shared hit=30
+  ->  Index Scan Backward using event_registrations_event_id_checked_in_at_idx on event_registrations  (cost=0.28..390.42 rows=180 width=82) (actual time=0.032..0.048 rows=25 loops=1)
+        Index Cond: ((event_id = $0) AND (checked_in_at IS NOT NULL))
+        Buffers: shared hit=30
+Planning Time: 0.457 ms
+Execution Time: 0.089 ms
+```
+
+#### 4. Onaylı / Aktif Üyelik İstatistikleri (`memberships(status, approved_at)`)
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT
+  date_trunc('day', "approved_at") AS approved_day,
+  COUNT(*) AS approved_count
+FROM "memberships"
+WHERE "status" = 'ACTIVE'
+  AND "approved_at" >= NOW() - INTERVAL '30 days'
+GROUP BY 1
+ORDER BY 1 ASC;
+```
+
+```text
+Sort  (cost=10.39..10.60 rows=81 width=16) (actual time=0.073..0.075 rows=25 loops=1)
+  Sort Key: (date_trunc('day'::text, approved_at))
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=3
+  ->  HashAggregate  (cost=6.81..7.83 rows=81 width=16) (actual time=0.058..0.062 rows=25 loops=1)
+        Group Key: date_trunc('day'::text, approved_at)
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=3
+        ->  Index Only Scan using memberships_status_approved_at_idx on memberships  (cost=0.28..6.35 rows=92 width=8) (actual time=0.025..0.040 rows=113 loops=1)
+              Index Cond: ((status = 'ACTIVE'::"MembershipStatus") AND (approved_at >= (now() - '30 days'::interval)))
+              Heap Fetches: 0
+              Buffers: shared hit=3
+Planning Time: 0.506 ms
+Execution Time: 0.127 ms
+```
 
 ---
 
