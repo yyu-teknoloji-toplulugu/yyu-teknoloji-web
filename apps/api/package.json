@@ -11,7 +11,8 @@
     "prisma:validate": "prisma validate --schema=prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
-    "prisma:seed": "tsc prisma/seed.ts --outDir dist/prisma --module commonjs --target ES2022 --esModuleInterop --skipLibCheck && node dist/prisma/seed.js"
+    "prisma:seed": "tsc prisma/seed.ts --outDir dist/prisma --module commonjs --target ES2022 --esModuleInterop --skipLibCheck && node dist/prisma/seed.js",
+    "prisma:kvkk-retention": "tsc prisma/kvkk-retention.ts --outDir dist/prisma --module commonjs --target ES2022 --esModuleInterop --skipLibCheck && node dist/prisma/kvkk-retention.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

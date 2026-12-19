@@ -172,6 +172,7 @@ erDiagram
         uuid reviewed_by_id FK
         timestamp reviewed_at
         timestamp kvkk_consent_at
+        timestamp anonymized_at
         timestamp created_at
         timestamp updated_at
     }
@@ -373,7 +374,9 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | Tablo | Kişisel Veri Sütunları | Açık Rıza / Dayanak | Saklama Süresi ve İmha Stratejisi |
 | --- | --- | --- | --- |
 | `users` | `full_name`, `email`, `phone`, `student_number`, `department` | Üyelik sözleşmesi + `kvkk_consent_at` zaman damgası | Hesap aktif olduğu sürece saklanır. Üyelik iptali veya silme talebinde (KVKK m.7) referans bütünlüğünü bozmamak için kayıt silinmek yerine anonimleştirilir (`anonymized_at = NOW()`, `email = 'deleted-<uuid>@anon.local'`, `phone = NULL`, `student_number = NULL`, `is_active = false`). |
-| `applications` | `full_name`, `email`, `phone`, `student_number`, `department`, `motivation` | Başvuru formu aydınlatma metni onayı (`kvkk_consent_at`) | Reddedilen (`REJECTED`) başvurular dönem sonunda (**en geç 6 ay** içinde) anonimleştirilir veya silinir. Onaylanan (`APPROVED`) başvurular üyelik dönemini takiben **1 yıl** sonunda kişisel alanlarından arındırılır. |
+| `applications` | `full_name`, `email`, `phone`, `student_number`, `department`, `motivation` | Başvuru formu aydınlatma metni onayı (`kvkk_consent_at`) | Reddedilen (`REJECTED`) başvurular **6 ay (180 gün)** sonunda, onaylanan (`APPROVED`) başvurular ise **1 yıl (365 gün)** sonunda `anonymized_at = NOW()` işaretlenerek kişisel alanlarından arındırılır. |
+| `account_activation_tokens` / `password_reset_tokens` | `token_hash`, `requested_ip_hash` | Güvenlik & hesap doğrulama | Süresi dolmuş (`expires_at`), kullanılmış (`used_at`) veya iptal edilmiş (`revoked_at`) tek kullanımlık token'lar **30 gün** sonra kalıcı olarak silinir. |
+| `email_deliveries` | `recipient_email`, `subject` | İletişim & teslimat denetimi | Teslimat kayıtları **6 ay (180 gün)** sonunda (`created_at`) kalıcı olarak temizlenir. |
 | `audit_logs` | `actor_id`, `ip_hash`, `metadata` | Güvenlik & hukuki yükümlülük | Düz istemci IP adresi asla saklanmaz; salt eklenmiş SHA-256 `ip_hash` kaydedilir. `metadata` JSON alanına ham şifre, token, telefon veya öğrenci numarası yazılmaz. |
 
 ### 6.2. Minimum Yetki ve Maskeleme Kuralları
@@ -383,6 +386,32 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
   - `COMMITTEE_LEAD`: Yalnızca kendi komitesine ait başvuruları görür; liste görünümünde telefon (`05** *** **89`) ve öğrenci numarası (`202*****12`) maskelenir.
   - `BOARD_MEMBER` ve `SUPER_ADMIN`: Yalnızca başvuru/etkinlik operasyonu için gerekli detay ekranında tam bilgiye erişir; kritik görüntüleme ve durum değişikliği işlemleri `audit_logs` tablosuna yazılır.
   - `EDITOR` ve `MEMBER`: Başka kullanıcıların `applications` veya kişisel `users` kayıtlarına hiçbir koşulda erişemez.
+
+### 6.3. KVKK m.7 Otomatik Anonimleştirme (Retention) ve Token Temizlik Bakım Prosedürü
+
+Saklama süresi dolan kayıtların güvenli, denetlenebilir ve tekrarlanabilir (idempotent) biçimde temizlenmesi için [`apps/api/prisma/kvkk-retention.ts`](../apps/api/prisma/kvkk-retention.ts) betiği kullanılır:
+
+| Kapsam | Varsayılan Süre (Ortam Değişkeni) | Uygulanan İşlem |
+| --- | --- | --- |
+| Reddedilen başvurular (`applications.status = REJECTED`) | 180 gün (`KVKK_REJECTED_APP_DAYS`) | Kişisel alanlar anonimleştirilir (`email = anon-app-<id>@anon.local`, `phone/student_number/review_note = NULL`, `anonymized_at = NOW()`). |
+| Onaylanan başvurular (`applications.status = APPROVED`) | 365 gün (`KVKK_APPROVED_APP_DAYS`) | İstatistiksel alanlar korunarak kişisel alanlar anonimleştirilir (`anonymized_at = NOW()`). |
+| Pasif veya iptal edilmiş üyeler (`users.is_active = false` / `memberships.status = REVOKED`) | 365 gün (`KVKK_INACTIVE_USER_DAYS`) | `SUPER_ADMIN` hariç hesap ve bağlı `memberships` anonimleştirilir (`deleted-<id>@anon.local`), aktif `device_tokens` pasifleştirilir (`is_active = false`). |
+| Tek kullanımlık token'lar (`account_activation_tokens`, `password_reset_tokens`) | 30 gün (`KVKK_EXPIRED_TOKEN_DAYS`) | `expires_at`, `used_at` veya `revoked_at` eşiği geçmiş kayıtlar fiziksel olarak silinir. |
+| E-posta teslimat logları (`email_deliveries`) | 180 gün (`KVKK_EMAIL_LOG_DAYS`) | `created_at` eşiği geçmiş eski teslimat kayıtları silinir. |
+
+#### Güvenli Çalıştırma ve Zamanlama Adımları
+
+1. **Önizleme (Dry-Run — varsayılan, veritabanını değiştirmez):**
+   ```bash
+   npm run prisma:kvkk-retention --workspace=@yyu/api
+   ```
+2. **Uygulama (Atomik Transaction + `AuditLog` Özeti):**
+   ```bash
+   # Üretim ortamında ek güvenlik kilidi zorunludur:
+   ALLOW_KVKK_RETENTION_EXECUTION=true npm run prisma:kvkk-retention --workspace=@yyu/api -- --apply
+   ```
+3. **Zamanlanmış Bakım (Cron / CI):** Haftada bir düşük trafik saatinde (ör. Pazar `03:30 UTC`) `pg_dump` yedeklemesinin hemen ardından çalıştırılması önerilir.
+4. **Denetim ve Gizlilik Garantisi:** Betik konsola ve `audit_logs` (`action = 'KVKK_RETENTION_CLEANUP_EXECUTED'`) kaydına yalnızca etkilenen kayıt sayılarını ve eşik tarihlerini yazar; ham e-posta, telefon, ad veya token kesinlikle loglanmaz. İkinci kez arka arkaya çalıştırıldığında yeni eşik aşımı yoksa `0` kayıt etkiler.
 
 ---
 
@@ -404,8 +433,11 @@ Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq 
 | `event_registrations` | `UNIQUE(qr_token)` | Kapıda QR okutma (`POST /admin/events/:id/check-in`) sırasında anlık bilet doğrulama. |
 | `event_registrations` | `UNIQUE(event_id, user_id)` & `INDEX(event_id, status)` | Mükerrer kayıt önleme ve admin yoklama sayaçları (`REGISTERED` vs `ATTENDED`). |
 | `event_registrations` | `INDEX(user_id, status)` | Web & Mobil ortak `GET /me/registrations` ("Biletlerim") sorgusunu hızlandırır. |
-| `applications` | `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Bekleyen başvuru kuyruğu, komite bazlı inceleme ve mükerrer başvuru kontrolü. |
-| `users` | `UNIQUE(email)` & `INDEX(role, is_active)` | Hızlı login doğrulaması ve aktif yönetici/editör listeleri. |
+| `applications` | `INDEX(status, created_at)`, `INDEX(status, anonymized_at, created_at)`, `INDEX(committee_id, status)`, `INDEX(email)` | Bekleyen başvuru kuyruğu, KVKK 6 ay / 1 yıl anonimleştirme taraması, komite bazlı inceleme ve mükerrer başvuru kontrolü. |
+| `users` | `UNIQUE(email)`, `INDEX(role, is_active)` & `INDEX(is_active, anonymized_at, updated_at)` | Hızlı login doğrulaması, aktif yönetici/editör listeleri ve KVKK pasif hesap anonimleştirme taraması. |
+| `memberships` | `INDEX(status, created_at)`, `INDEX(status, revoked_at)`, `INDEX(status, suspended_at)` | Üyelik yaşam döngüsü listeleme ve askıya alınan / iptal edilen üyeliklerin KVKK saklama süresi temizliği. |
+| `account_activation_tokens` / `password_reset_tokens` | `INDEX(expires_at)`, `INDEX(expires_at, used_at, revoked_at)`, `INDEX(created_at)` | Süresi dolmuş, kullanılmış veya iptal edilmiş tek kullanımlık token'ların periyodik silme sorguları. |
+| `email_deliveries` | `INDEX(status, created_at)`, `INDEX(created_at)`, `INDEX(recipient_email, template_type)` | Teslimat takibi ve 180 günü aşan eski e-posta loglarının periyodik temizliği. |
 | `sponsors` | `INDEX(is_active, sort_order)` | Ana sayfa aktif sponsor vitrini sıralaması. |
 | `media_assets` | `INDEX(uploaded_by, created_at)` & `INDEX(mime_type, created_at)` | CMS medya kütüphanesinde yükleyen ve dosya türüne göre hızlı filtreleme. |
 | `audit_logs` | `INDEX(entity_type, entity_id)`, `INDEX(actor_id, created_at)`, `INDEX(action, created_at)`, `INDEX(created_at)` | Güvenlik denetimi, yönetici bazlı geçmiş incelemesi ve kronolojik log akışı. |

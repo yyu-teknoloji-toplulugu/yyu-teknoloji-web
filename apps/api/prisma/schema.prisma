@@ -109,6 +109,7 @@ model User {
   passwordResetTokens   PasswordResetToken[]   @relation("UserPasswordResetTokens")
 
   @@index([role, isActive])
+  @@index([isActive, anonymizedAt, updatedAt])
   @@map("users")
 }
 
@@ -252,6 +253,7 @@ model Application {
   reviewedById  String?           @map("reviewed_by_id")
   reviewedAt    DateTime?         @map("reviewed_at")
   kvkkConsentAt DateTime?         @map("kvkk_consent_at")
+  anonymizedAt  DateTime?         @map("anonymized_at")
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
 
@@ -260,6 +262,7 @@ model Application {
   membership Membership? @relation("ApplicationMembership")
 
   @@index([status, createdAt])
+  @@index([status, anonymizedAt, createdAt])
   @@index([committeeId, status])
   @@index([email])
   @@map("applications")
@@ -487,6 +490,8 @@ model Membership {
   activationTokens AccountActivationToken[]
 
   @@index([status, createdAt])
+  @@index([status, revokedAt])
+  @@index([status, suspendedAt])
   @@map("memberships")
 }
 
@@ -504,6 +509,8 @@ model AccountActivationToken {
 
   @@index([membershipId, usedAt, revokedAt])
   @@index([expiresAt])
+  @@index([expiresAt, usedAt, revokedAt])
+  @@index([createdAt])
   @@map("account_activation_tokens")
 }
 
@@ -521,6 +528,8 @@ model PasswordResetToken {
 
   @@index([userId, usedAt, revokedAt])
   @@index([expiresAt])
+  @@index([expiresAt, usedAt, revokedAt])
+  @@index([createdAt])
   @@map("password_reset_tokens")
 }
 
@@ -541,6 +550,7 @@ model EmailDelivery {
   updatedAt      DateTime            @updatedAt @map("updated_at")
 
   @@index([status, createdAt])
+  @@index([createdAt])
   @@index([recipientEmail, templateType])
   @@map("email_deliveries")
 }
