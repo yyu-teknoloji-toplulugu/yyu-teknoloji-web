@@ -102,6 +102,7 @@ async function main(): Promise<void> {
         fullName: "Barış Someroğlu",
         department: "Bilgisayar Mühendisliği",
         role: Role.SUPER_ADMIN,
+        memberQrToken: generateQrToken(),
         kvkkConsentAt: now,
       },
     });
@@ -120,6 +121,7 @@ async function main(): Promise<void> {
         fullName: "Zeynep Gülsoy",
         department: "Bilgisayar Mühendisliği",
         role: Role.BOARD_MEMBER,
+        memberQrToken: generateQrToken(),
       },
     });
 
@@ -137,6 +139,7 @@ async function main(): Promise<void> {
         fullName: "Serhat Pulat",
         department: "Bilgisayar Mühendisliği",
         role: Role.COMMITTEE_LEAD,
+        memberQrToken: generateQrToken(),
       },
     });
 
@@ -154,6 +157,7 @@ async function main(): Promise<void> {
         fullName: "Medine Akıncı",
         department: "Bilgisayar Mühendisliği",
         role: Role.EDITOR,
+        memberQrToken: generateQrToken(),
       },
     });
 
@@ -171,8 +175,21 @@ async function main(): Promise<void> {
         fullName: "Baran Öztunç",
         department: "Bilgisayar Mühendisliği",
         role: Role.MEMBER,
+        memberQrToken: generateQrToken(),
       },
     });
+
+    const usersWithoutQrToken = await prisma.user.findMany({
+      where: { memberQrToken: null },
+      select: { id: true },
+    });
+
+    for (const userWithoutQr of usersWithoutQrToken) {
+      await prisma.user.update({
+        where: { id: userWithoutQr.id },
+        data: { memberQrToken: generateQrToken() },
+      });
+    }
 
     for (const seeded of [
       superAdmin,
@@ -197,6 +214,18 @@ async function main(): Promise<void> {
           status: MembershipStatus.ACTIVE,
           approvedAt: now,
           activatedAt: now,
+        },
+      });
+
+      await prisma.userNotificationPreference.upsert({
+        where: { userId: seeded.id },
+        update: {},
+        create: {
+          userId: seeded.id,
+          pushEnabled: true,
+          eventAlerts: true,
+          blogAlerts: true,
+          applicationAlerts: true,
         },
       });
     }
@@ -587,6 +616,30 @@ async function main(): Promise<void> {
             "Açık kaynak projelerde veritabanı ve backend geliştirmeyi öğrenmek istiyorum.",
           committeeId: softwareCommittee.id,
           status: ApplicationStatus.PENDING,
+          kvkkConsentAt: now,
+        },
+      });
+    }
+
+    const existingMemberApplication = await prisma.application.count({
+      where: { userId: memberUser.id },
+    });
+
+    if (existingMemberApplication === 0) {
+      await prisma.application.create({
+        data: {
+          userId: memberUser.id,
+          type: ApplicationType.COMMITTEE,
+          fullName: memberUser.fullName,
+          email: memberUser.email,
+          department: memberUser.department ?? "Bilgisayar Mühendisliği",
+          grade: "2. Sınıf",
+          motivation:
+            "Yazılım Geliştirme Komitesi projelerinde aktif rol almak istiyorum.",
+          committeeId: softwareCommittee.id,
+          status: ApplicationStatus.APPROVED,
+          reviewedById: superAdmin.id,
+          reviewedAt: now,
           kvkkConsentAt: now,
         },
       });
