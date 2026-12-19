@@ -56,6 +56,13 @@ enum EventStatus {
   CANCELLED
 }
 
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  COMPLETED
+  ARCHIVED
+}
+
 enum RegistrationStatus {
   REGISTERED
   CANCELLED
@@ -126,6 +133,7 @@ model Committee {
   lead         User?             @relation("CommitteeLead", fields: [leadId], references: [id], onDelete: SetNull)
   members      CommitteeMember[]
   events       Event[]
+  projects     Project[]
   applications Application[]
 
   @@map("committees")
@@ -191,10 +199,12 @@ model Event {
   committee     Committee?          @relation(fields: [committeeId], references: [id], onDelete: SetNull)
   createdBy     User                @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
   registrations EventRegistration[]
+  galleryItems  EventGalleryItem[]
 
   @@index([status, startsAt])
   @@index([startsAt, status])
   @@index([committeeId, status])
+  @@index([title])
   @@map("events")
 }
 
@@ -233,6 +243,7 @@ model Announcement {
   author User @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([isPinned, publishedAt])
+  @@index([title])
   @@map("announcements")
 }
 
@@ -325,6 +336,7 @@ model BlogPost {
   @@index([contentType, status, publishedAt])
   @@index([authorId, status])
   @@index([categoryId, status, publishedAt])
+  @@index([title])
   @@map("blog_posts")
 }
 
@@ -349,11 +361,51 @@ model MediaAsset {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  uploadedBy User? @relation("MediaUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedBy        User?              @relation("MediaUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  eventGalleryItems EventGalleryItem[]
 
   @@index([uploadedById, createdAt])
   @@index([mimeType, createdAt])
   @@map("media_assets")
+}
+
+model Project {
+  id            String        @id @default(uuid())
+  title         String
+  slug          String        @unique
+  summary       String
+  description   String
+  githubUrl     String?       @map("github_url")
+  liveUrl       String?       @map("live_url")
+  coverImageUrl String?       @map("cover_image_url")
+  status        ProjectStatus @default(IN_PROGRESS)
+  committeeId   String?       @map("committee_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  committee Committee? @relation(fields: [committeeId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([committeeId, status])
+  @@index([title])
+  @@map("projects")
+}
+
+model EventGalleryItem {
+  id           String   @id @default(uuid())
+  eventId      String   @map("event_id")
+  mediaAssetId String   @map("media_asset_id")
+  caption      String?
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  event      Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, mediaAssetId])
+  @@index([eventId, sortOrder])
+  @@index([mediaAssetId])
+  @@map("event_gallery_items")
 }
 
 model AuditLog {

@@ -16,8 +16,8 @@
   - Çoktan çoğa ara tablo `blog_post_tags` bileşik birincil anahtar (`@@id([postId, tagId])`) kullanır.
 - **Referans Bütünlüğü (Referential Integrity):**
   - Kritik içerik üreticileri (`events.created_by_id`, `announcements.author_id`, `blog_posts.author_id`, `notification_campaigns.created_by_id`) için `ON DELETE RESTRICT` uygulanarak yetim içerik oluşması engellenir.
-  - İsteğe bağlı ilişkilerde (`committee.lead_id`, `board_members.user_id`, `audit_logs.actor_id`, `checked_in_by_id`, `notifications.campaign_id`) `ON DELETE SET NULL` kullanılır.
-  - Bağımlı alt kayıtlarda (`committee_members`, `event_registrations`, `blog_post_tags`, `device_tokens`, `notifications`) `ON DELETE CASCADE` uygulanır.
+  - İsteğe bağlı ilişkilerde (`committee.lead_id`, `board_members.user_id`, `audit_logs.actor_id`, `checked_in_by_id`, `projects.committee_id`, `notifications.campaign_id`) `ON DELETE SET NULL` kullanılır.
+  - Bağımlı alt kayıtlarda (`committee_members`, `event_registrations`, `event_gallery_items`, `blog_post_tags`, `device_tokens`, `notifications`) `ON DELETE CASCADE` uygulanır.
 - **Güvenlik:**
   - Tüm veritabanı erişimleri Prisma ORM parametreli sorguları üzerinden yürütülür; ham string birleştirme SQL yasaktır.
   - Parolalar ve yenileme token'ları yalnızca tek yönlü hash olarak (`password_hash`, `refresh_token_hash`) saklanır.
@@ -35,7 +35,10 @@ erDiagram
 
     users ||--o{ events : "creates (created_by_id)"
     committees ||--o{ events : "organizes (committee_id)"
+    committees ||--o{ projects : "develops (committee_id)"
     events ||--o{ event_registrations : "receives (event_id)"
+    events ||--o{ event_gallery_items : "displays (event_id)"
+    media_assets ||--o{ event_gallery_items : "featured_in (media_asset_id)"
     users ||--o{ event_registrations : "registers (user_id)"
     users ||--o{ event_registrations : "checks_in (checked_in_by_id)"
 
@@ -236,6 +239,30 @@ erDiagram
         timestamp updated_at
     }
 
+    projects {
+        uuid id PK
+        string title
+        string slug UK
+        string summary
+        string description
+        string github_url
+        string live_url
+        string cover_image_url
+        ProjectStatus status
+        uuid committee_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    event_gallery_items {
+        uuid id PK
+        uuid event_id FK
+        uuid media_asset_id FK
+        string caption
+        int sort_order
+        timestamp created_at
+    }
+
     audit_logs {
         uuid id PK
         uuid actor_id FK
@@ -300,6 +327,7 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | `BlogPostStatus` | `DRAFT`, `IN_REVIEW`, `PUBLISHED` | Blog yayın yaşam döngüsü (`EDITOR` en fazla `IN_REVIEW` yapabilir; `PUBLISHED` yalnızca `BOARD_MEMBER` / `SUPER_ADMIN`). |
 | `ContentType` | `BLOG`, `TECHNICAL_ARTICLE`, `NEWS` | `blog_posts.content_type` üzerinden Blog, Teknik Makale ve Haber içerik ayrımı (varsayılan `BLOG`). |
 | `EventStatus` | `UPCOMING`, `ONGOING`, `COMPLETED`, `CANCELLED` | Etkinlik durumu; kayıt yalnızca aktif etkinliklerde kabul edilir. |
+| `ProjectStatus` | `PLANNING`, `IN_PROGRESS`, `COMPLETED`, `ARCHIVED` | Topluluk projelerinin (`/projeler` vitrini) geliştirme yaşam döngüsü durumu. |
 | `RegistrationStatus` | `REGISTERED`, `CANCELLED`, `ATTENDED` | Etkinlik kaydı ve QR yoklama durumu. |
 | `ApplicationType` | `MEMBERSHIP`, `COMMITTEE` | Topluluk genel üyeliği veya belirli bir komiteye başvuru türü. |
 | `ApplicationStatus` | `PENDING`, `APPROVED`, `REJECTED` | Başvuru inceleme durumu. |
@@ -353,6 +381,13 @@ RBAC rolleri ve iş akışı durumları, veritabanı seviyesinde geçersiz değe
 | `device_tokens` | Mobil istemcilerin (iOS & Android) FCM push bildirim token kayıtları | `token` (`UNIQUE`), `platform` (`IOS \| ANDROID`), `is_active` (çıkışta pasifleştirme), `last_used_at`; `INDEX(user_id, is_active)` ve `INDEX(platform, is_active)`. |
 | `notification_campaigns` | Tek Merkezi Admin Paneli (`/admin`) üzerinden gönderilen toplu bildirim kampanyaları | `type` (`EVENT \| BLOG \| NEWS \| APPLICATION`), `status` (`DRAFT \| SCHEDULED \| SENT \| FAILED`), `sent_count`, `failed_count`, `created_by_id -> users.id` (`ON DELETE RESTRICT`); `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)`. |
 | `notifications` | Kullanıcının mobil uygulama içi Bildirim Merkezi kayıtları | `user_id -> users.id` (`ON DELETE CASCADE`), `campaign_id -> notification_campaigns.id` (`ON DELETE SET NULL`), `type`, `target_id`, `is_read`, `read_at`; `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)`. |
+
+### 4.6. Topluluk Projeleri (Showcase) ve Etkinlik Galerisi Tabloları
+
+| Tablo (`@@map`) | Amaç | Öne Çıkan Kısıtlar & İndeksler |
+| --- | --- | --- |
+| `projects` | Topluluğun açık kaynak ve öğrenci projeleri (`/projeler` vitrini) | `slug` (`UNIQUE`), `status` (`PLANNING \| IN_PROGRESS \| COMPLETED \| ARCHIVED`), `committee_id -> committees.id` (`ON DELETE SET NULL`); `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(title)`. |
+| `event_gallery_items` | Geçmiş etkinliklere ait sıralı fotoğraf galerisi kayıtları | `event_id -> events.id` (`ON DELETE CASCADE`), `media_asset_id -> media_assets.id` (`ON DELETE CASCADE`), `UNIQUE(event_id, media_asset_id)`, `INDEX(event_id, sort_order)`, `INDEX(media_asset_id)`. |
 
 ---
 
@@ -412,6 +447,9 @@ Yüksek trafikli web, mobil ve admin sorgularının tam tablo taramasına (`Seq 
 | `device_tokens` | `UNIQUE(token)`, `INDEX(user_id, is_active)`, `INDEX(platform, is_active)` | Tekil FCM token kaydı, kullanıcı çıkışında hızlı pasifleştirme ve aktif cihazlara toplu push gönderimi. |
 | `notifications` | `INDEX(user_id, is_read, created_at)`, `INDEX(user_id, created_at)`, `INDEX(campaign_id)` | Mobil Bildirim Merkezi okunmamış sayaç (`is_read = false`), kronolojik listeleme ve kampanya bazlı teslimat takibi. |
 | `notification_campaigns` | `INDEX(status, created_at)`, `INDEX(type, sent_at)`, `INDEX(created_by_id, created_at)` | Admin panelinde geçmiş/zamanlanmış push kampanyalarının durum, tür ve yönetici bazlı listelenmesi. |
+| `projects` | `UNIQUE(slug)`, `INDEX(status, created_at)`, `INDEX(committee_id, status)`, `INDEX(title)` | `/projeler` vitrini durum/komite filtrelemesi, slug detay araması ve başlık araması. |
+| `event_gallery_items` | `UNIQUE(event_id, media_asset_id)`, `INDEX(event_id, sort_order)`, `INDEX(media_asset_id)` | Etkinlik detay sayfasında galeri fotoğraflarının sıralı getirilmesi ve mükerrer görsel eklenmesinin önlenmesi. |
+| `events` / `blog_posts` / `announcements` | `INDEX(title)` | Genel arama ve yönetim paneli başlık filtrelemelerinde hızlı indeks erişimi. |
 
 ---
 
