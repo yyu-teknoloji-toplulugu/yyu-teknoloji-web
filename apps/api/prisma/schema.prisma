@@ -215,6 +215,7 @@ model EventRegistration {
 
   @@unique([eventId, userId])
   @@index([eventId, status])
+  @@index([eventId, checkedInAt])
   @@index([userId, status])
   @@map("event_registrations")
 }
@@ -260,6 +261,8 @@ model Application {
   membership Membership? @relation("ApplicationMembership")
 
   @@index([status, createdAt])
+  @@index([createdAt, status])
+  @@index([type, status, createdAt])
   @@index([committeeId, status])
   @@index([email])
   @@map("applications")
@@ -369,6 +372,7 @@ model AuditLog {
   actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId])
+  @@index([entityType, createdAt])
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@index([createdAt])
@@ -487,6 +491,8 @@ model Membership {
   activationTokens AccountActivationToken[]
 
   @@index([status, createdAt])
+  @@index([status, approvedAt])
+  @@index([status, activatedAt])
   @@map("memberships")
 }
 
