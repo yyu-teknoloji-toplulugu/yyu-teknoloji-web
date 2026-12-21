@@ -51,6 +51,7 @@ export const mockBlogPosts: BlogPostDetail[] = [
     excerpt:
       "Sunucu bileşenleri, dinamik generateMetadata kullanımı ve OpenGraph yapılandırmasıyla arama motorları için hızlı sayfalar nasıl kurulur?",
     coverImageUrl: null,
+    contentType: "TECHNICAL_ARTICLE",
     status: "PUBLISHED",
     readingTimeMinutes: 6,
     publishedAt: "2026-12-12T10:30:00+03:00",
@@ -107,6 +108,7 @@ Aynı sayfa içinde hem \`generateMetadata\` hem de sayfa bileşeni veriye ihtiy
     excerpt:
       "Topluluk blog platformlarında kullanıcı üretimi içerikleri güvenli şekilde render etmek, tehlikeli URL şemalarını engellemek ve OWASP ilkelerini uygulamak.",
     coverImageUrl: null,
+    contentType: "TECHNICAL_ARTICLE",
     status: "PUBLISHED",
     readingTimeMinutes: 7,
     publishedAt: "2026-12-09T15:00:00+03:00",
@@ -159,6 +161,7 @@ export function isSafeHref(url: string): boolean {
     excerpt:
       "Web ve mobil ekiplerin birbirini beklemeden paralel çalışabilmesi için OpenAPI/Swagger sözleşmeleri, DTO doğrulama ve standart yanıt zarfları.",
     coverImageUrl: null,
+    contentType: "TECHNICAL_ARTICLE",
     status: "PUBLISHED",
     readingTimeMinutes: 8,
     publishedAt: "2026-12-06T13:00:00+03:00",
@@ -206,6 +209,7 @@ NestJS tarafında \`whitelist: true\` ayarıyla aktif edilen \`ValidationPipe\`,
     excerpt:
       "Renk kontrastı, klavye odak yönetimi, prefers-reduced-motion desteği ve Figma'dan koda tutarlı bileşen dili oluşturma.",
     coverImageUrl: null,
+    contentType: "BLOG",
     status: "PUBLISHED",
     readingTimeMinutes: 5,
     publishedAt: "2026-12-03T11:20:00+03:00",
@@ -245,6 +249,7 @@ Ortak renk değişkenleri, kart yapıları ve tipografi ölçeği tanımlandığ
     excerpt:
       "Eksik verileri analiz etmek, özellik mühendisliği adımlarını planlamak ve ilk sınıflandırma modelini ölçülebilir metriklerle değerlendirmek.",
     coverImageUrl: null,
+    contentType: "TECHNICAL_ARTICLE",
     status: "PUBLISHED",
     readingTimeMinutes: 9,
     publishedAt: "2026-11-28T16:45:00+03:00",
@@ -293,6 +298,7 @@ Modelinizi yalnızca doğruluk (*accuracy*) metriğine göre değil, dengesiz s�
     excerpt:
       "Korumalı main dalı, küçük ve anlamlı commit geçmişi, CODEOWNERS incelemeleri ve çakışmasız takım geliştirme kültürü.",
     coverImageUrl: null,
+    contentType: "BLOG",
     status: "PUBLISHED",
     readingTimeMinutes: 4,
     publishedAt: "2026-11-22T14:00:00+03:00",

@@ -3,7 +3,7 @@ import type { BlogAuthor } from "@/types/blog";
 
 interface AuthorCardProps {
   author: BlogAuthor;
-  publishedAt: string;
+  publishedAt: string | null;
   updatedAt: string;
   readingTimeMinutes: number;
 }
@@ -23,8 +23,12 @@ export function AuthorCard({
   updatedAt,
   readingTimeMinutes,
 }: AuthorCardProps) {
+  const publishedMs = publishedAt ? Date.parse(publishedAt) : Number.NaN;
+  const updatedMs = Date.parse(updatedAt);
   const showUpdated =
-    Date.parse(updatedAt) > Date.parse(publishedAt) + 60_000;
+    Number.isFinite(publishedMs) &&
+    Number.isFinite(updatedMs) &&
+    updatedMs > publishedMs + 60_000;
 
   return (
     <div className="blog-author-card">
@@ -41,10 +45,12 @@ export function AuthorCard({
       </div>
 
       <div className="blog-author-card__stats">
-        <span>
-          Yayınlanma:{" "}
-          <time dateTime={publishedAt}>{formatShortDate(publishedAt)}</time>
-        </span>
+        {publishedAt && (
+          <span>
+            Yayınlanma:{" "}
+            <time dateTime={publishedAt}>{formatShortDate(publishedAt)}</time>
+          </span>
+        )}
         {showUpdated && (
           <span>
             Güncelleme:{" "}

@@ -2,6 +2,8 @@ import type { PaginationMeta } from "./event";
 
 export type BlogPostStatus = "DRAFT" | "IN_REVIEW" | "PUBLISHED";
 
+export type BlogContentType = "BLOG" | "TECHNICAL_ARTICLE" | "NEWS";
+
 export type BlogSortOption = "newest" | "oldest" | "shortest" | "longest";
 
 export interface BlogAuthor {
@@ -30,8 +32,9 @@ export interface BlogPostSummary {
   slug: string;
   excerpt: string;
   coverImageUrl: string | null;
+  contentType: BlogContentType;
   readingTimeMinutes: number;
-  publishedAt: string;
+  publishedAt: string | null;
   author: BlogAuthor;
   category: Pick<BlogCategory, "id" | "name" | "slug"> | null;
   tags: BlogTag[];
@@ -46,4 +49,10 @@ export interface BlogPostDetail extends BlogPostSummary {
 export interface BlogPostListResult {
   data: BlogPostSummary[];
   meta: PaginationMeta;
+  error?: string | null;
 }
+
+export type BlogPostDetailResult =
+  | { status: "ok"; post: BlogPostDetail }
+  | { status: "not_found" }
+  | { status: "error"; message: string; statusCode: number };
