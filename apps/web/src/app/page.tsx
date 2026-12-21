@@ -6,18 +6,21 @@ import { EventsSection } from "@/components/home/events-section";
 import { JoinCommunity } from "@/components/home/join-community";
 import { PartnersSection } from "@/components/home/partners-section";
 import { DigitalLakeIntro } from "@/components/motion/digital-lake-intro";
+import { getBlogPosts } from "@/lib/api/blog";
 import { getCommittees, getSponsors } from "@/lib/api/community";
 import { getEvents, getNextUpcomingEvent } from "@/lib/api/events";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [events, nextEvent, committees, sponsors] = await Promise.all([
-    getEvents(),
-    getNextUpcomingEvent(),
-    getCommittees(),
-    getSponsors(),
-  ]);
+  const [events, nextEvent, committees, sponsors, latestBlog] =
+    await Promise.all([
+      getEvents(),
+      getNextUpcomingEvent(),
+      getCommittees(),
+      getSponsors(),
+      getBlogPosts({ limit: 3 }),
+    ]);
 
   return (
     <main>
@@ -29,7 +32,7 @@ export default async function HomePage() {
       />
       <CommitteeShowcase committees={committees} />
       <EventsSection events={events} featuredEvent={nextEvent} />
-      <BlogPreview />
+      <BlogPreview posts={latestBlog.data} error={latestBlog.error} />
       <PartnersSection sponsors={sponsors} />
       <JoinCommunity />
     </main>

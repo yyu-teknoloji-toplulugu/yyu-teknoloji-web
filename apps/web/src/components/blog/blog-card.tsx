@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { buildBlogHref } from "@/components/blog/blog-url";
+import {
+  buildBlogHref,
+  getBlogContentTypeLabel,
+} from "@/components/blog/blog-url";
 import { formatShortDate } from "@/lib/utils/date";
 import type { BlogPostSummary } from "@/types/blog";
 
@@ -17,27 +20,38 @@ function getInitials(fullName: string): string {
 }
 
 export function BlogCard({ post }: BlogCardProps) {
+  const typeLabel = getBlogContentTypeLabel(post.contentType);
+  const typeClass = `blog-type-badge blog-type-badge--${post.contentType.toLowerCase()}`;
+
   return (
     <article className="blog-card">
       <div className="blog-card__meta">
-        {post.category ? (
+        <div className="blog-card__badges">
           <Link
-            href={buildBlogHref({ category: post.category.slug })}
-            className="badge"
+            href={buildBlogHref({ contentType: post.contentType })}
+            className={typeClass}
           >
-            {post.category.name}
+            {typeLabel}
           </Link>
-        ) : (
-          <span className="badge">Teknik Yazı</span>
-        )}
+          {post.category && (
+            <Link
+              href={buildBlogHref({ category: post.category.slug })}
+              className="badge"
+            >
+              {post.category.name}
+            </Link>
+          )}
+        </div>
         <span className="blog-card__reading">
           {post.readingTimeMinutes} dk okuma
         </span>
       </div>
 
-      <time dateTime={post.publishedAt}>
-        {formatShortDate(post.publishedAt)}
-      </time>
+      {post.publishedAt && (
+        <time dateTime={post.publishedAt}>
+          {formatShortDate(post.publishedAt)}
+        </time>
+      )}
 
       <h3 className="blog-card__title">
         <Link href={`/blog/${post.slug}`}>{post.title}</Link>
@@ -69,7 +83,7 @@ export function BlogCard({ post }: BlogCardProps) {
         <Link
           href={`/blog/${post.slug}`}
           className="blog-card__cta"
-          aria-label={`${post.title} makalesini oku`}
+          aria-label={`${post.title} yazısını oku`}
         >
           Oku <b aria-hidden="true">↗</b>
         </Link>

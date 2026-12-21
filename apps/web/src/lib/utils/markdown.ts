@@ -154,10 +154,11 @@ export function parseSafeMarkdown(contentMd: string): {
       continue;
     }
 
-    // Heading (## or ###)
-    const headingMatch = /^(#{2,3})\s+(.+)$/.exec(trimmed);
+    // Heading (#, ##, ###, ####) — H1 maps to H2 inside article body to preserve single H1 per page
+    const headingMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
     if (headingMatch) {
-      const level = headingMatch[1].length as 2 | 3;
+      const rawLevel = headingMatch[1].length;
+      const level: 2 | 3 = rawLevel <= 2 ? 2 : 3;
       const text = headingMatch[2].trim();
       const id = uniqueId(text);
       headings.push({ id, level, text });
@@ -210,7 +211,7 @@ export function parseSafeMarkdown(contentMd: string): {
       index < lines.length &&
       lines[index].trim() !== "" &&
       !lines[index].trim().startsWith("```") &&
-      !/^#{2,3}\s+/.test(lines[index].trim()) &&
+      !/^#{1,4}\s+/.test(lines[index].trim()) &&
       !lines[index].trim().startsWith(">") &&
       !/^[-*]\s+/.test(lines[index].trim()) &&
       !/^\d+\.\s+/.test(lines[index].trim())

@@ -3,40 +3,49 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AuthorCard } from "@/components/blog/author-card";
 import { BlogCard } from "@/components/blog/blog-card";
-import { buildBlogHref } from "@/components/blog/blog-url";
+import {
+  buildBlogHref,
+  getBlogContentTypeLabel,
+} from "@/components/blog/blog-url";
 import { MarkdownContent } from "@/components/blog/markdown-content";
 import {
-  getAllPublishedBlogSlugs,
-  getBlogPostBySlug,
+  getBlogPostBySlugResult,
   getRelatedBlogPosts,
 } from "@/lib/api/blog";
-import { parseSafeMarkdown } from "@/lib/utils/markdown";
+import { isSafeHref, parseSafeMarkdown } from "@/lib/utils/markdown";
+
+export const dynamic = "force-dynamic";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function resolvePost(params: BlogPostPageProps["params"]) {
-  const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
-  if (!post) {
-    notFound();
-  }
-  return post;
-}
-
-export function generateStaticParams() {
-  return getAllPublishedBlogSlugs().map((slug) => ({ slug }));
-}
-
 export async function generateMetadata({
   params,
 }: BlogPostPageProps): Promise<Metadata> {
-  const post = await resolvePost(params);
+  const { slug } = await params;
+  const result = await getBlogPostBySlugResult(slug);
+
+  if (result.status === "not_found") {
+    notFound();
+  }
+
+  if (result.status === "error") {
+    return {
+      title: "İçerik Yüklenemedi",
+      description: result.message,
+    };
+  }
+
+  const { post } = result;
   const tagNames = post.tags.map((tag) => tag.name);
   const keywords = post.category
     ? [post.category.name, ...tagNames]
     : tagNames;
+  const safeCover =
+    post.coverImageUrl && isSafeHref(post.coverImageUrl)
+      ? post.coverImageUrl
+      : null;
 
   return {
     title: post.title,
@@ -53,13 +62,11 @@ export async function generateMetadata({
       url: `/blog/${post.slug}`,
       siteName: "Van YYÜ Teknoloji Topluluğu",
       locale: "tr_TR",
-      publishedTime: post.publishedAt,
+      ...(post.publishedAt ? { publishedTime: post.publishedAt } : {}),
       modifiedTime: post.updatedAt,
       authors: [post.author.fullName],
       tags: tagNames,
-      ...(post.coverImageUrl
-        ? { images: [{ url: post.coverImageUrl, alt: post.title }] }
-        : {}),
+      ...(safeCover ? { images: [{ url: safeCover, alt: post.title }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -70,11 +77,50 @@ export async function generateMetadata({
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
-  const post = await resolvePost(params);
+  const { slug } = await params;
+  const result = await getBlogPostBySlugResult(slug);
+
+  if (result.status === "not_found") {
+    notFound();
+  }
+
+  if (result.status === "error") {
+    return (
+      <main className="listing">
+        <Link className="reset" href="/blog">
+          ← Tüm blog yazıları
+        </Link>
+        <div className="info-card blog-error" role="alert">
+          <h3>Makale şu anda yüklenemedi</h3>
+          <p>{result.message}</p>
+          <div className="blog-error__actions">
+            <Link
+              className="action"
+              href={`/blog/${encodeURIComponent(slug)}`}
+            >
+              Tekrar dene
+            </Link>
+            <Link className="blog-pill" href="/blog">
+              Blog listesine dön
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const { post } = result;
   const [{ blocks, headings }, relatedPosts] = await Promise.all([
     Promise.resolve(parseSafeMarkdown(post.contentMd)),
-    getRelatedBlogPosts(post.slug, 3),
+    getRelatedBlogPosts(post, 3),
   ]);
+
+  const typeLabel = getBlogContentTypeLabel(post.contentType);
+  const typeClass = `blog-type-badge blog-type-badge--${post.contentType.toLowerCase()}`;
+  const safeCover =
+    post.coverImageUrl && isSafeHref(post.coverImageUrl)
+      ? post.coverImageUrl
+      : null;
 
   return (
     <main className="listing">
@@ -85,14 +131,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <article className="blog-detail">
         <header className="blog-detail__header">
           <div className="blog-card__meta">
-            {post.category && (
+            <div className="blog-card__badges">
               <Link
-                href={buildBlogHref({ category: post.category.slug })}
-                className="badge"
+                href={buildBlogHref({ contentType: post.contentType })}
+                className={typeClass}
               >
-                {post.category.name}
+                {typeLabel}
               </Link>
-            )}
+              {post.category && (
+                <Link
+                  href={buildBlogHref({ category: post.category.slug })}
+                  className="badge"
+                >
+                  {post.category.name}
+                </Link>
+              )}
+            </div>
             <span className="blog-card__reading">
               {post.readingTimeMinutes} dk okuma
             </span>
@@ -109,9 +163,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           />
         </header>
 
+        {safeCover && (
+          <div className="blog-detail__cover">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={safeCover} alt={post.title} />
+          </div>
+        )}
+
         <div className="blog-detail__layout">
           <div className="blog-detail__body">
-            <MarkdownContent blocks={blocks} />
+            {blocks.length > 0 ? (
+              <MarkdownContent blocks={blocks} />
+            ) : (
+              <p className="blog-detail__excerpt">
+                Bu içerik için henüz metin bulunmuyor.
+              </p>
+            )}
 
             {post.tags.length > 0 && (
               <div className="blog-detail__tags">
