@@ -27,6 +27,25 @@ export interface EventDetail extends EventSummary {
   description: string;
 }
 
+export interface EventGalleryPhoto {
+  id: string;
+  url: string;
+  thumbnailUrl: string | null;
+  altText: string;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+  sortOrder: number;
+  takenAt: string | null;
+  createdAt: string | null;
+}
+
+export interface EventGalleryResult {
+  items: EventGalleryPhoto[];
+  error: string | null;
+  statusCode: number | null;
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;

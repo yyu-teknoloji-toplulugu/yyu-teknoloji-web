@@ -14,7 +14,7 @@ import {
 } from "@/lib/motion/use-interactions";
 import { MobileNavigation } from "./mobile-navigation";
 
-type NavKey = "home" | "community" | "events" | "explore" | "apply";
+type NavKey = "home" | "community" | "events" | "projects" | "explore" | "apply";
 type DropdownKey = "community" | "explore" | null;
 
 export function FloatingNavbar() {
@@ -44,6 +44,7 @@ export function FloatingNavbar() {
     home: null,
     community: null,
     events: null,
+    projects: null,
     explore: null,
     apply: null,
   });
@@ -55,11 +56,13 @@ export function FloatingNavbar() {
         ? "community"
         : pathname.startsWith("/etkinlikler")
           ? "events"
-          : pathname.startsWith("/duyurular")
-            ? "explore"
-            : pathname.startsWith("/basvuru")
-              ? "apply"
-              : "home";
+          : pathname.startsWith("/projeler")
+            ? "projects"
+            : pathname.startsWith("/duyurular") || pathname.startsWith("/blog")
+              ? "explore"
+              : pathname.startsWith("/basvuru")
+                ? "apply"
+                : "home";
 
   const targetKey = hoveredKey ?? activeKey;
 
@@ -234,7 +237,7 @@ export function FloatingNavbar() {
             ref={navListRef}
             aria-label="Ana menü"
             onMouseLeave={() => setHoveredKey(null)}
-            className="relative hidden lg:flex items-center gap-6 text-sm font-medium whitespace-nowrap"
+            className="relative hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium whitespace-nowrap"
           >
             {/* Tekil Sıvı Aktif Gösterge */}
             <span
@@ -344,6 +347,24 @@ export function FloatingNavbar() {
               }`}
             >
               Etkinlikler
+            </Link>
+
+            <Link
+              ref={(el) => {
+                itemRefs.current.projects = el;
+              }}
+              href="/projeler"
+              aria-current={activeKey === "projects" ? "page" : undefined}
+              onMouseEnter={() => setHoveredKey("projects")}
+              onFocus={() => setHoveredKey("projects")}
+              onBlur={() => setHoveredKey(null)}
+              className={`py-1.5 transition-colors duration-200 ${
+                activeKey === "projects"
+                  ? "text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              Projeler
             </Link>
 
             <div className="relative">
