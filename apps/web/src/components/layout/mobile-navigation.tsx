@@ -16,6 +16,7 @@ const mobileLinks = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/hakkimizda", label: "Hakkımızda & Komiteler" },
   { href: "/etkinlikler", label: "Etkinlikler" },
+  { href: "/projeler", label: "Projeler" },
   { href: "/duyurular", label: "Duyurular" },
   { href: "/#blog", label: "Teknik Blog" },
   { href: "/basvuru", label: "Topluluğa Katıl" },

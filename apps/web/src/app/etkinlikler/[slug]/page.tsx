@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventGallerySection } from "@/components/events/event-gallery-section";
 import { EventParticipationCard } from "@/components/events/event-participation-card";
-import { getEventBySlug } from "@/lib/api/events";
+import { getEventBySlug, getEventGallery } from "@/lib/api/events";
 import { formatEventDate } from "@/lib/utils/date";
 import type { EventStatus } from "@/types/event";
 
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function EventPage({ params }: Props) {
   const event = await resolveEvent(params);
+  const gallery = await getEventGallery(event.slug, event.title);
   const statusMeta = getStatusMeta(event.status);
 
   return (
@@ -135,6 +137,12 @@ export default async function EventPage({ params }: Props) {
               </div>
             </div>
           </div>
+
+          <EventGallerySection
+            eventSlug={event.slug}
+            eventTitle={event.title}
+            initialGallery={gallery}
+          />
         </article>
 
         {/* Sağ: Sticky Katılım Kartı */}

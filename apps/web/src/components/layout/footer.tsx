@@ -46,6 +46,11 @@ export function Footer() {
                     Etkinlikler
                   </Link>
                 </li>
+                <li>
+                  <Link href="/projeler" className="hover:text-[var(--accent-mint)]">
+                    Projeler
+                  </Link>
+                </li>
               </ul>
             </div>
           </ScrollReveal>
