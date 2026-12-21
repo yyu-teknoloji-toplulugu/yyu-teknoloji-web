@@ -38,7 +38,7 @@ export function TechnologyBackground({
   const layerRef = useRef<HTMLDivElement>(null);
 
   const isReduced = quality === "reduced";
-  const isLow = quality === "low";
+  const isLow = quality === "low" || viewportBucket === "mobile";
   const isMedium = quality === "medium";
 
   const animateAny =
@@ -46,21 +46,21 @@ export function TechnologyBackground({
 
   const enableCircuits =
     (overrides?.circuits ?? technologyBackgroundConfig.circuits.enabled) &&
-    !isReduced;
-  const maxSignals = isReduced
-    ? 0
-    : isLow
-      ? 1
+    !isReduced &&
+    !isLow;
+  const maxSignals =
+    isReduced || isLow
+      ? 0
       : isMedium
         ? 2
         : technologyBackgroundConfig.circuits.maximumSignals;
 
   const enableRadar =
     (overrides?.radar ?? technologyBackgroundConfig.radar.enabled) &&
-    !isReduced;
-  const ringCount = isReduced
-    ? 0
-    : isLow
+    !isReduced &&
+    !isLow;
+  const ringCount =
+    isReduced || isLow
       ? 0
       : isMedium
         ? 2
@@ -79,10 +79,9 @@ export function TechnologyBackground({
     (overrides?.particles ?? technologyBackgroundConfig.particles.enabled) &&
     !isReduced &&
     !isLow;
-  const particleCount = isReduced
-    ? 0
-    : viewportBucket === "mobile"
-      ? technologyBackgroundConfig.particles.mobileCount
+  const particleCount =
+    isReduced || isLow
+      ? 0
       : viewportBucket === "tablet" || isMedium
         ? technologyBackgroundConfig.particles.tabletCount
         : technologyBackgroundConfig.particles.desktopCount;
@@ -284,11 +283,13 @@ export function TechnologyBackground({
         <div
           className={`absolute left-1/2 top-[28%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(40,123,255,0.22)_0%,rgba(34,211,238,0.08)_45%,transparent_72%)] ${
             isLow || isReduced
-              ? "h-[360px] w-[480px] blur-xl"
-              : "h-[520px] w-[780px] blur-2xl"
+              ? "h-[320px] w-[420px]"
+              : "h-[520px] w-[780px] md:blur-2xl"
           }`}
         />
-        <div className="absolute bottom-[-120px] right-[-100px] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(84,230,192,0.14)_0%,transparent_70%)] blur-2xl" />
+        {!isLow && !isReduced && (
+          <div className="hidden md:block absolute bottom-[-120px] right-[-100px] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(84,230,192,0.14)_0%,transparent_70%)] blur-2xl" />
+        )}
       </div>
 
       {/* 2. Cursor Spotlight */}
@@ -300,18 +301,23 @@ export function TechnologyBackground({
       )}
 
       {/* 3. Radar Rings */}
-      <RadarRings
-        animate={animateAny && enableRadar}
-        ringCount={ringCount}
-        durationMs={technologyBackgroundConfig.radar.duration}
-        showOrbit={quality === "high" || quality === "medium"}
-      />
+      {enableRadar && (
+        <div className="hidden md:block">
+          <RadarRings
+            animate={animateAny}
+            ringCount={ringCount}
+            durationMs={technologyBackgroundConfig.radar.duration}
+            showOrbit={quality === "high" || quality === "medium"}
+          />
+        </div>
+      )}
 
       {/* 4. Circuit Network & Energy Signals */}
-      <CircuitNetwork
-        animateSignals={animateAny && enableCircuits}
-        maxSignals={maxSignals}
-      />
+      {enableCircuits && (
+        <div className="hidden md:block">
+          <CircuitNetwork animateSignals={animateAny} maxSignals={maxSignals} />
+        </div>
+      )}
 
       {/* 5. Floating Digital Particles */}
       {enableParticles && (
@@ -320,7 +326,7 @@ export function TechnologyBackground({
 
       {/* 6. Digital Lake Waves */}
       <LakeWaves
-        animate={animateAny && enableWaves}
+        animate={animateAny && enableWaves && !isLow}
         layerCount={waveLayers}
         primaryDurationMs={technologyBackgroundConfig.waves.primaryDuration}
         secondaryDurationMs={technologyBackgroundConfig.waves.secondaryDuration}

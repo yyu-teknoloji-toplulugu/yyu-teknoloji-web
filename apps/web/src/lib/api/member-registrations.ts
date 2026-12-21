@@ -147,6 +147,40 @@ export async function registerMemberForEvent(
   return data;
 }
 
+export async function cancelMyRegistration(
+  registrationId: string,
+  accessToken: string,
+): Promise<MemberRegistrationItem | null> {
+  try {
+    const { data } = await apiRequest<MemberRegistrationItem | null>(
+      `/me/registrations/${encodeURIComponent(registrationId)}`,
+      {
+        method: "DELETE",
+        accessToken,
+      },
+    );
+    return data ?? null;
+  } catch (error) {
+    if (error instanceof ApiClientError) {
+      if (
+        error.statusCode === 404 ||
+        error.statusCode === 405 ||
+        error.statusCode === 501
+      ) {
+        throw new ApiClientError(
+          "Bilet iptali servisi (DELETE /me/registrations/:id) henüz backend tarafında aktif değil veya kayıt bulunamadı.",
+          error.statusCode,
+        );
+      }
+      throw error;
+    }
+    throw new ApiClientError(
+      "Bilet iptali sırasında beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
+      503,
+    );
+  }
+}
+
 export function checkRegistrationEligibility(
   session: AuthSession | null,
   registrations: MemberRegistrationItem[],

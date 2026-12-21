@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMemberAuth } from "@/components/auth/member-auth-provider";
 import { DigitalEventTicket } from "@/components/tickets/digital-event-ticket";
+import { TicketCancelDialog } from "@/components/tickets/ticket-cancel-dialog";
 import { TicketEmptyState } from "@/components/tickets/ticket-empty-state";
 import { TicketSkeleton } from "@/components/tickets/ticket-skeleton";
 import {
@@ -13,6 +14,7 @@ import {
 import { formatIstanbulDateRange } from "@/lib/api/admin-events";
 import {
   APPROVED_MEMBERSHIP_BACKEND_VERIFIED,
+  cancelMyRegistration,
   fetchMyRegistrations,
   type MemberRegistrationItem,
 } from "@/lib/api/member-registrations";
@@ -47,6 +49,8 @@ export default function MemberTicketsPage() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TicketTab>("active");
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const refreshingRef = useRef(false);
 
   const loadRegistrations = useCallback(
@@ -100,6 +104,7 @@ export default function MemberTicketsPage() {
   // Çıkış veya kullanıcı değişiminde önceki bilet verilerini ve açık bileti temizle
   useEffect(() => {
     setSelectedTicketId(null);
+    setCancelTargetId(null);
     setStatusNotice(null);
     if (!session?.accessToken) {
       setRegistrations([]);
@@ -185,7 +190,54 @@ export default function MemberTicketsPage() {
     activeTab === "active" ? activeTickets : pastTickets;
   const selectedRegistration =
     registrations.find((r) => r.id === selectedTicketId) ?? null;
+  const cancelTargetRegistration =
+    registrations.find((r) => r.id === cancelTargetId) ?? null;
   const lastUpdatedText = formatRefreshTime(lastUpdatedAt);
+
+  const handleConfirmCancel = async () => {
+    if (!cancelTargetRegistration || !session?.accessToken || cancelling) {
+      return;
+    }
+
+    setCancelling(true);
+    setStatusNotice(null);
+    try {
+      const updated = await cancelMyRegistration(
+        cancelTargetRegistration.id,
+        session.accessToken,
+      );
+      setRegistrations((prev) =>
+        prev.map((item) =>
+          item.id === cancelTargetRegistration.id
+            ? {
+                ...item,
+                ...(updated ?? {}),
+                status: updated?.status ?? "CANCELLED",
+              }
+            : item,
+        ),
+      );
+      if (selectedTicketId === cancelTargetRegistration.id) {
+        setSelectedTicketId(null);
+      }
+      setCancelTargetId(null);
+      setStatusNotice({
+        type: "success",
+        text: "Etkinlik kaydınız başarıyla iptal edildi.",
+      });
+    } catch (err) {
+      setCancelTargetId(null);
+      setStatusNotice({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Bilet iptali şu anda gerçekleştirilemedi.",
+      });
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-12 space-y-6 sm:px-6 lg:py-16">
@@ -351,7 +403,7 @@ export default function MemberTicketsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedTicketId(reg.id)}
-                    className="inline-flex min-h-[42px] items-center rounded-xl bg-[#2878FF] px-4 text-xs font-semibold text-white transition hover:brightness-110"
+                    className="inline-flex min-h-[42px] items-center rounded-xl bg-[#2878FF] px-4 text-xs font-semibold text-white transition hover:brightness-110 cursor-pointer"
                   >
                     Bileti Göster
                   </button>
@@ -362,6 +414,15 @@ export default function MemberTicketsPage() {
                     >
                       Etkinlik Detayı
                     </Link>
+                  ) : null}
+                  {ticketState === "ACTIVE" ? (
+                    <button
+                      type="button"
+                      onClick={() => setCancelTargetId(reg.id)}
+                      className="inline-flex min-h-[42px] items-center rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 text-xs font-medium text-red-200 transition hover:bg-red-500/20 cursor-pointer"
+                    >
+                      Kaydı İptal Et
+                    </button>
                   ) : null}
                 </div>
               </article>
@@ -396,6 +457,13 @@ export default function MemberTicketsPage() {
           </div>
         </div>
       ) : null}
+
+      <TicketCancelDialog
+        registration={cancelTargetRegistration}
+        submitting={cancelling}
+        onCancel={() => setCancelTargetId(null)}
+        onConfirm={() => void handleConfirmCancel()}
+      />
     </main>
   );
 }

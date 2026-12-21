@@ -432,9 +432,15 @@ export function FloatingNavbar() {
           <div className="flex items-center gap-2">
             {!authLoading && session ? (
               <div className="hidden sm:flex items-center gap-2">
-                <div
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-2.5 py-1 text-xs text-[var(--text-primary)]"
-                  title={session.user.fullName}
+                <Link
+                  href="/profil"
+                  aria-current={pathname.startsWith("/profil") ? "page" : undefined}
+                  className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-2.5 py-1 text-xs text-[var(--text-primary)] transition hover:border-[var(--accent-cyan)] ${
+                    pathname.startsWith("/profil")
+                      ? "border-[var(--accent-cyan)] bg-[var(--surface-elevated)]"
+                      : "border-[var(--border-subtle)] bg-[var(--surface)]/80"
+                  }`}
+                  title={`${session.user.fullName} — Profilim`}
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-blue)]/25 font-mono text-[10px] font-bold text-[var(--accent-cyan)]">
                     {session.user.fullName
@@ -448,7 +454,7 @@ export function FloatingNavbar() {
                   <span className="max-w-[110px] truncate font-medium">
                     {session.user.fullName}
                   </span>
-                </div>
+                </Link>
                 <Link
                   href="/biletlerim"
                   className="inline-flex min-h-[38px] items-center rounded-full border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent-cyan)] hover:text-[var(--text-primary)]"

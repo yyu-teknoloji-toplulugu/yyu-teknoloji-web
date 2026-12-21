@@ -74,12 +74,17 @@ export default async function EventPage({ params }: Props) {
         {/* Sol: Etkinlik İçeriği */}
         <article className="yyu-stagger yyu-stagger-2 min-w-0 space-y-6 lg:col-span-8">
           {event.coverImageUrl ? (
-            <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]">
+            <div className="aspect-[16/9] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={event.coverImageUrl}
                 alt={event.title}
-                className="h-auto max-h-[420px] w-full object-cover"
+                width={1200}
+                height={675}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                className="h-full w-full object-cover"
               />
             </div>
           ) : null}

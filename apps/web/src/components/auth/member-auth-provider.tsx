@@ -14,13 +14,14 @@ import {
   logoutAdmin,
   restoreRealSession,
 } from "@/lib/api/auth";
-import type { AuthSession, LoginPayload } from "@/types/admin";
+import type { AuthSession, AuthUser, LoginPayload } from "@/types/admin";
 
 interface MemberAuthContextValue {
   session: AuthSession | null;
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<AuthSession>;
   logout: () => Promise<void>;
+  updateSessionUser: (patch: Partial<AuthUser>) => void;
 }
 
 const MemberAuthContext = createContext<MemberAuthContextValue | null>(null);
@@ -59,9 +60,23 @@ export function MemberAuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, [session?.accessToken]);
 
+  const updateSessionUser = useCallback((patch: Partial<AuthUser>) => {
+    setSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            user: {
+              ...prev.user,
+              ...patch,
+            },
+          }
+        : prev,
+    );
+  }, []);
+
   const value = useMemo<MemberAuthContextValue>(
-    () => ({ session, isLoading, login, logout }),
-    [session, isLoading, login, logout],
+    () => ({ session, isLoading, login, logout, updateSessionUser }),
+    [session, isLoading, login, logout, updateSessionUser],
   );
 
   return (

@@ -141,6 +141,24 @@ export function DigitalLakeIntro({
       }
 
       const mobile = forcedMobile || window.innerWidth < 768;
+      const connection = (
+        navigator as Navigator & {
+          connection?: { saveData?: boolean; effectiveType?: string };
+        }
+      ).connection;
+      const constrainedNetwork =
+        Boolean(connection?.saveData) ||
+        connection?.effectiveType === "slow-2g" ||
+        connection?.effectiveType === "2g";
+
+      // Mobil cihazlarda ve veri tasarrufu modunda LCP'yi geciktirmemek için tam ekran açılış katmanını atla
+      if (!previewMode && (mobile || constrainedNetwork)) {
+        markSeen();
+        setIntroState("skipped");
+        if (onPreviewEnd) onPreviewEnd();
+        return;
+      }
+
       setIsMobile(mobile);
       setExiting(false);
       setStage(1);
