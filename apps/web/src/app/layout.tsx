@@ -8,6 +8,7 @@ import { PublicChrome } from "@/components/layout/public-chrome";
 import { PageTransitionProvider } from "@/components/motion/page-transition-provider";
 import { TransitionProgressBar } from "@/components/motion/transition-progress-bar";
 import { getAnnouncements } from "@/lib/api/community";
+import { webEnv } from "@/lib/env";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -29,6 +30,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(webEnv.siteUrl),
   title: {
     default: "Van YYÜ Teknoloji Topluluğu",
     template: "%s | Van YYÜ Teknoloji Topluluğu",

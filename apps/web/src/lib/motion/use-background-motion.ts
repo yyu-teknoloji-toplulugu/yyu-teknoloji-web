@@ -20,8 +20,9 @@ export function useBackgroundQuality(
   const { reducedMotion, finePointer } = useInteractionPreferences();
   const [viewportBucket, setViewportBucket] = useState<
     "desktop" | "tablet" | "mobile"
-  >("desktop");
+  >("mobile");
   const [lowHardware, setLowHardware] = useState(false);
+  const [constrainedNetwork, setConstrainedNetwork] = useState(false);
 
   useEffect(() => {
     function syncViewport() {
@@ -42,11 +43,25 @@ export function useBackgroundQuality(
       setLowHardware(true);
     }
 
+    const connection = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (
+      connection?.saveData ||
+      connection?.effectiveType === "slow-2g" ||
+      connection?.effectiveType === "2g"
+    ) {
+      setConstrainedNetwork(true);
+    }
+
     return () => window.removeEventListener("resize", syncViewport);
   }, []);
 
   if (
     forcedReducedMotion ||
+    constrainedNetwork ||
     (technologyBackgroundConfig.respectReducedMotion && reducedMotion) ||
     overrideQuality === "reduced"
   ) {

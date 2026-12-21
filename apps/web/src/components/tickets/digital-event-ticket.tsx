@@ -175,6 +175,10 @@ export function DigitalEventTicket({
               <img
                 src={registration.event.coverImageUrl}
                 alt={eventTitle}
+                width={640}
+                height={144}
+                loading="lazy"
+                decoding="async"
                 className="h-36 w-full object-cover"
               />
             </div>

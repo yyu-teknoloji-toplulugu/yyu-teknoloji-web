@@ -50,7 +50,10 @@ export function CinematicHero({
   const wasIntroPlayingRef = useRef(false);
 
   useEffect(() => {
-    setIsMobileViewport(window.innerWidth < 768);
+    const syncMobile = () => setIsMobileViewport(window.innerWidth < 768);
+    syncMobile();
+    window.addEventListener("resize", syncMobile, { passive: true });
+    return () => window.removeEventListener("resize", syncMobile);
   }, []);
 
   // Digital Lake intro senkronizasyonu: intro oynarken bekle, bitince veya geçilince tek seferlik başlat
@@ -104,9 +107,6 @@ export function CinematicHero({
   }, [previewMode]);
 
   const waitingForIntro = !previewMode && introState === "playing";
-  const shouldAnimate =
-    heroMotionConfig.enabled && !reducedMotion && !waitingForIntro;
-
   const activeVariant: "full" | "return" | "mobile" = previewVariant
     ? previewVariant
     : isHomeReturn
@@ -114,6 +114,13 @@ export function CinematicHero({
       : isMobileViewport
         ? "mobile"
         : "full";
+
+  // Mobilde LCP öğesinin (H1 ve açıklama) gecikmesiz boyanması için giriş opaklık/gecikme animasyonlarını devre dışı bırak
+  const shouldAnimate =
+    heroMotionConfig.enabled &&
+    !reducedMotion &&
+    !waitingForIntro &&
+    (previewMode || activeVariant !== "mobile");
 
   const wordDuration =
     activeVariant === "return"
@@ -187,7 +194,10 @@ export function CinematicHero({
         : heroMotionConfig.scrollIndicator.delay;
 
   const gradientEnabled =
-    heroMotionConfig.gradient.enabled && previewGradient && !reducedMotion;
+    heroMotionConfig.gradient.enabled &&
+    previewGradient &&
+    !reducedMotion &&
+    (previewMode || activeVariant !== "mobile");
   const sweepEnabled =
     heroMotionConfig.lightSweep.enabled &&
     previewSweep &&

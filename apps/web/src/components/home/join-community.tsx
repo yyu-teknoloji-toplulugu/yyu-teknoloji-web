@@ -25,7 +25,7 @@ export function JoinCommunity() {
         style={{
           transform: "translate3d(-50%, calc(-50% + var(--parallax-y, 0px)), 0)",
         }}
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[360px] w-[620px] rounded-full bg-[radial-gradient(circle,rgba(40,123,255,0.22)_0%,transparent_70%)] blur-2xl"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[360px] w-[620px] rounded-full bg-[radial-gradient(circle,rgba(40,123,255,0.22)_0%,transparent_70%)] md:blur-2xl"
       />
       <Container className="relative z-10 text-center">
         <div className="mx-auto max-w-2xl space-y-6">

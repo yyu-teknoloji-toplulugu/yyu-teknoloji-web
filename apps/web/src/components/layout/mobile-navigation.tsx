@@ -152,6 +152,14 @@ export function MobileNavigation({
                   </span>
                 </div>
                 <Link
+                  href="/profil"
+                  aria-current={pathname.startsWith("/profil") ? "page" : undefined}
+                  onClick={onClose}
+                  className="flex min-h-[44px] items-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent-cyan)]"
+                >
+                  Profilim
+                </Link>
+                <Link
                   href="/biletlerim"
                   onClick={onClose}
                   className="flex min-h-[44px] items-center rounded-xl border border-[var(--border-subtle)] px-4 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent-cyan)]"

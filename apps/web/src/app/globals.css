@@ -68,6 +68,14 @@
   border: 1px solid var(--border-subtle);
 }
 
+@media (max-width: 767px) {
+  .glass-surface {
+    background: rgba(7, 20, 38, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+}
+
 @supports not (backdrop-filter: blur(1px)) {
   .glass-surface {
     background: rgba(7, 20, 38, 0.94);
@@ -586,6 +594,18 @@
 
 .yyu-scroll-arrow-float {
   animation: yyu-scroll-arrow-float var(--yyu-float-duration, 2400ms) ease-in-out 1600ms 3;
+}
+
+@media (max-width: 767px) {
+  .yyu-hero-word,
+  .yyu-hero-fade-up,
+  .yyu-hero-sweep-animate,
+  .yyu-hero-gradient-animate {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
 }
 
 @media (forced-colors: active) {
